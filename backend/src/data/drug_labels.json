@@ -1,0 +1,102 @@
+[
+  {
+    "drug": "Metformin",
+    "generic_name": "metformin hydrochloride",
+    "sections": {
+      "warnings_and_precautions": "Lactic Acidosis: Lactic acidosis is a rare, but serious, metabolic complication that can occur due to metformin accumulation during treatment with metformin hydrochloride and, if untreated, is fatal in approximately 50% of cases. Risk factors include renal impairment, concomitant use of certain drugs such as carbonic anhydrase inhibitors, age ≥65 years, having a radiological study with contrast, surgery and other procedures, hypoxic states, and excessive alcohol intake. The onset of lactic acidosis often is subtle, accompanied only by nonspecific symptoms such as malaise, myalgias, respiratory distress, increasing somnolence, and nonspecific abdominal distress. Renal Impairment: The dose of metformin hydrochloride should be based on eGFR. Contraindicated in patients with eGFR < 30 mL/min/1.73 m2.",
+      "adverse_reactions": "The most common adverse reactions (>5%) in adults with Type 2 diabetes are diarrhea, nausea/vomiting, flatulence, asthenia, indigestion, abdominal discomfort, and headache. Long-term use of Metformin has been associated with Vitamin B12 deficiency. Hepatotoxicity has been rarely reported. Dermatological reactions including rash and urticaria occur infrequently.",
+      "contraindications": "Patients with eGFR below 30 mL/min/1.73 m2. Patients with a history of serious hypersensitivity reaction to metformin hydrochloride. Patients with acute or chronic metabolic acidosis, including diabetic ketoacidosis.",
+      "drug_interactions": "Carbonic anhydrase inhibitors such as topiramate and zonisamide may increase the risk of lactic acidosis. Drugs that impair renal function (e.g., NSAIDs, aminoglycosides) may affect metformin elimination. Iodinated contrast agents may temporarily impair renal function; discontinue metformin before and 48 hours after administration."
+    }
+  },
+  {
+    "drug": "Amoxicillin",
+    "generic_name": "amoxicillin trihydrate",
+    "sections": {
+      "warnings_and_precautions": "Anaphylaxis and Hypersensitivity Reactions: Serious and occasionally fatal hypersensitivity (anaphylactic) reactions have been reported in patients on penicillin therapy. These reactions are more likely to occur in individuals with a history of penicillin hypersensitivity and/or a history of sensitivity to multiple allergens. Before initiating therapy with amoxicillin, careful inquiry should be made concerning previous hypersensitivity reactions. Cross-Reactivity: Partial cross-allergenicity exists among penicillins and cephalosporins. Clostridium difficile-associated diarrhea: C. difficile associated diarrhea has been reported with use of nearly all antibacterial agents and may range in severity from mild diarrhea to fatal colitis.",
+      "adverse_reactions": "Common adverse reactions: Diarrhea, nausea, rash, vomiting. Severe adverse reactions: Anaphylaxis (urticaria, angioedema, laryngeal edema, bronchospasm, hypotension, shock), Stevens-Johnson syndrome, toxic epidermal necrolysis, drug reaction with eosinophilia and systemic symptoms (DRESS), serum sickness-like reactions, hemolytic anemia, thrombocytopenic purpura, neutropenia, and pseudomembranous colitis. Liver: Moderate transient elevations in AST and ALT occur in approximately 5% of patients.",
+      "contraindications": "Known serious hypersensitivity reaction (e.g., anaphylaxis or Stevens-Johnson syndrome) to amoxicillin or any component of this product, or to other beta-lactam antibacterials.",
+      "drug_interactions": "Probenecid decreases renal tubular secretion of amoxicillin. Concurrent use with allopurinol increases incidence of drug-induced skin reactions. Amoxicillin may reduce the efficacy of oral contraceptives."
+    }
+  },
+  {
+    "drug": "Atorvastatin",
+    "generic_name": "atorvastatin calcium",
+    "sections": {
+      "warnings_and_precautions": "Skeletal Muscle Effects: Rare cases of rhabdomyolysis with acute renal failure secondary to myoglobinuria have been reported with atorvastatin and other statins. A history of renal impairment may be a risk factor for the development of rhabdomyolysis. Predisposing factors for myopathy include advanced age (>65), uncontrolled hypothyroidism, renal impairment, drugs that may increase the plasma level of atorvastatin such as fibric acid derivatives, erythromycin, azole antifungals, and cyclosporine. Liver Enzyme Abnormalities: Persistent elevations (>3X ULN) in serum transaminases occurred in 0.7% of patients. Fatal hepatic failure has been reported rarely.",
+      "adverse_reactions": "Common adverse reactions (≥2%): Nasopharyngitis, arthralgia, diarrhea, pain in extremity, urinary tract infection, dyspepsia, nausea, musculoskeletal pain, muscle spasms, myalgia, insomnia, pharyngolaryngeal pain. Serious adverse reactions: Myopathy and rhabdomyolysis (including fatal cases), hepatic failure (including fatal cases), hemorrhagic stroke (in patients with recent stroke/TIA), immune-mediated necrotizing myopathy.",
+      "contraindications": "Active liver disease which may include unexplained persistent elevations in hepatic transaminase levels. Women who are pregnant or may become pregnant. Nursing mothers.",
+      "drug_interactions": "Strong CYP3A4 inhibitors (clarithromycin, itraconazole, HIV protease inhibitors) increase atorvastatin plasma concentrations and myopathy risk. Cyclosporine, gemfibrozil, niacin, and colchicine increase risk of severe myopathy. Digoxin plasma concentrations may be increased with co-administration."
+    }
+  },
+  {
+    "drug": "Paracetamol",
+    "generic_name": "acetaminophen",
+    "sections": {
+      "warnings_and_precautions": "Hepatotoxicity: Acetaminophen has been associated with cases of acute liver failure, at times resulting in liver transplant and death. Most of the cases of liver injury are associated with the use of acetaminophen at doses that exceed 4 grams per day, and often involve more than one acetaminophen-containing product. Risk factors for acetaminophen-induced hepatotoxicity include chronic alcohol consumption, malnutrition, and pre-existing liver disease. Serious Skin Reactions: Rarely, acetaminophen may cause serious skin reactions such as acute generalized exanthematous pustulosis, Stevens-Johnson syndrome, and toxic epidermal necrolysis.",
+      "adverse_reactions": "Acetaminophen is well tolerated at therapeutic doses. Adverse reactions at recommended doses are generally mild: Nausea, vomiting, constipation, headache. Overdose: Acute hepatic failure (with potential for fatal outcome), acute tubular necrosis, coagulopathy, hypoglycaemia, metabolic acidosis. Risk increases significantly at doses >7.5g in adults and with co-ingestion of alcohol.",
+      "contraindications": "Known hypersensitivity to acetaminophen. Severe hepatic impairment or severe active liver disease.",
+      "drug_interactions": "Warfarin: Chronic, high-dose acetaminophen may potentiate anticoagulant effects. Isoniazid, rifampicin, carbamazepine, and other CYP2E1/CYP3A4 inducers may increase the risk of hepatotoxicity."
+    }
+  },
+  {
+    "drug": "Aspirin",
+    "generic_name": "acetylsalicylic acid",
+    "sections": {
+      "warnings_and_precautions": "Gastrointestinal Bleeding, Ulceration, and Perforation: NSAIDs, including aspirin, cause serious gastrointestinal adverse events including bleeding, ulceration, and perforation of the stomach, small intestine, or large intestine, which can be fatal. These events can occur at any time and without warning symptoms. Elderly patients are at greater risk. Cardiovascular Thrombotic Events: Low-dose aspirin inhibits platelet aggregation and is approved for cardiovascular prophylaxis; higher doses may paradoxically increase cardiovascular risk in some populations. Reye's Syndrome: Children and teenagers with influenza or chicken pox should not use aspirin due to the risk of Reye's syndrome.",
+      "adverse_reactions": "Gastrointestinal: Nausea, vomiting, dyspepsia, upper GI pain, occult bleeding, ulceration, haemorrhage. Platelet/bleeding: Prolonged bleeding time, epistaxis, easy bruising. Ears: Tinnitus, hearing loss at high doses. CNS: Dizziness, headache. Metabolic: Salicylism (tinnitus, dizziness, deafness) at doses >4g/day.",
+      "contraindications": "Hypersensitivity to aspirin or NSAIDs. Patients with aspirin-induced asthma. Active peptic ulcer or GI bleeding. Haemophilia or other bleeding disorders. Children with viral infections (Reye's syndrome risk). Third trimester of pregnancy.",
+      "drug_interactions": "Warfarin and other anticoagulants: Major increase in bleeding risk. NSAIDs: Increased GI bleeding risk. Methotrexate: Aspirin increases methotrexate toxicity. ACE inhibitors and ARBs: Aspirin may reduce antihypertensive effects."
+    }
+  },
+  {
+    "drug": "Ciprofloxacin",
+    "generic_name": "ciprofloxacin hydrochloride",
+    "sections": {
+      "warnings_and_precautions": "Disabling and Potentially Irreversible Serious Adverse Reactions: Serious adverse reactions, including tendinitis, tendon rupture, peripheral neuropathy, and central nervous system effects, have been reported in patients who received fluoroquinolones including ciprofloxacin. Tendinitis and Tendon Rupture: Risk is further increased in older patients usually over 60 years, in patients taking corticosteroid drugs, and in patients with kidney, heart, or lung transplants. Central Nervous System Effects: Fluoroquinolones may cause convulsions and increased intracranial pressure. QT Prolongation: Ciprofloxacin has been associated with QT prolongation and risk of ventricular arrhythmias.",
+      "adverse_reactions": "Common: Nausea, diarrhea, vomiting, abdominal pain/discomfort, headache, restlessness, rash. Serious: Tendinitis and tendon rupture, peripheral neuropathy (may be irreversible), CNS effects (seizures, psychosis, confusion), QT prolongation/torsades de pointes, hypersensitivity reactions including anaphylaxis, C. difficile colitis, phototoxicity.",
+      "contraindications": "Known hypersensitivity to ciprofloxacin or any member of the quinolone class. Concomitant administration with tizanidine.",
+      "drug_interactions": "Antacids containing magnesium or aluminum, sucralfate, and multivitamins containing zinc/iron reduce ciprofloxacin absorption. NSAIDs may increase CNS stimulation risk. Theophylline: Serious and fatal reactions. Warfarin: Potentiation of anticoagulant effect."
+    }
+  },
+  {
+    "drug": "Omeprazole",
+    "generic_name": "omeprazole magnesium",
+    "sections": {
+      "warnings_and_precautions": "Hypomagnesaemia: Hypomagnesaemia, symptomatic and asymptomatic, has been reported rarely in patients treated with PPIs for at least three months and in most cases after a year of therapy. Serious adverse events include tetany, arrhythmias, and seizures. Bone Fracture: Several published observational studies suggest that PPI therapy may be associated with an increased risk for osteoporosis-related fractures. C. difficile-Associated Diarrhea: Published observational studies suggest a possible increased risk of C. difficile-associated diarrhea.",
+      "adverse_reactions": "Adults (≥1%): Headache, abdominal pain, nausea, diarrhea, vomiting, flatulence. Rare but serious: Hypomagnesaemia, bone fractures (with long-term use), C. difficile colitis, acute interstitial nephritis, Stevens-Johnson syndrome, toxic epidermal necrolysis, cytopenias, hepatic failure, vitamin B12 deficiency with long-term use.",
+      "contraindications": "Known hypersensitivity to any component of the formulation or substituted benzimidazoles. Concomitant use with rilpivirine-containing products.",
+      "drug_interactions": "Clopidogrel: Avoid concomitant use; omeprazole reduces clopidogrel antiplatelet activity by ~45%. Methotrexate: PPI co-administration may elevate and prolong serum levels. Digoxin and other pH-sensitive drugs: Absorption affected by gastric pH changes."
+    }
+  },
+  {
+    "drug": "Metoprolol",
+    "generic_name": "metoprolol tartrate",
+    "sections": {
+      "warnings_and_precautions": "Abrupt Cessation of Therapy: Exacerbations of angina pectoris and myocardial infarction have followed the abrupt discontinuation of beta-blockers. Patients should be advised not to discontinue therapy without physician's advice. Bronchospastic Disease: Metoprolol is contraindicated in patients with bronchospastic disease. Diabetes and Hypoglycaemia: Beta-adrenergic blockade may prevent the appearance of signs and symptoms of acute hypoglycaemia. Heart Failure: Use with caution in patients with compensated cardiac failure.",
+      "adverse_reactions": "Cardiovascular: Bradycardia, atrioventricular block, hypotension, cold extremities, claudication. CNS: Tiredness, dizziness, depression, nightmare. Respiratory: Dyspnoea, bronchospasm. Metabolic: Hyperglycaemia or masking of hypoglycaemia. Dermatological: Rash, alopecia.",
+      "contraindications": "Cardiogenic shock. Decompensated cardiac failure requiring IV inotropic therapy. Sick sinus syndrome. Second- or third-degree AV block. Severe bradycardia (HR < 45 bpm). Severe peripheral arterial circulatory disorders.",
+      "drug_interactions": "Verapamil and diltiazem: Risk of severe bradycardia and heart block. Digoxin: Additive bradycardic effect. Alpha-blockers: Enhanced hypotensive effect. Antidiabetic drugs: Masking of hypoglycaemia symptoms."
+    }
+  },
+  {
+    "drug": "Amlodipine",
+    "generic_name": "amlodipine besylate",
+    "sections": {
+      "warnings_and_precautions": "Increased Angina and/or MI: Worsening angina and acute myocardial infarction can develop after starting or increasing the dose of a calcium channel blocker, particularly with severe obstructive coronary artery disease. Hypotension: Because the half-life is prolonged in patients with severe hepatic impairment, extra caution should be taken with these patients. Peripheral Oedema: The most common adverse effect of amlodipine is peripheral oedema, particularly of the ankles.",
+      "adverse_reactions": "Common (>1%): Peripheral oedema (dose-related, 4.5-11.8%), headache, flushing, dizziness, palpitations. Less common: Somnolence, nausea, abdominal pain, fatigue, muscle cramps. Rare: Gingival hyperplasia with long-term use, gynaecomastia, allergic reactions.",
+      "contraindications": "Known sensitivity to amlodipine.",
+      "drug_interactions": "Cyclosporine: Amlodipine may increase cyclosporine levels by ~40%. Strong CYP3A4 inhibitors: May increase amlodipine exposure. Simvastatin: Amlodipine increases simvastatin AUC by 77%; limit simvastatin to 20mg/day."
+    }
+  },
+  {
+    "drug": "Azithromycin",
+    "generic_name": "azithromycin dihydrate",
+    "sections": {
+      "warnings_and_precautions": "Fatal Cardiac Arrhythmias: Azithromycin has been reported to prolong the cardiac QT interval and rare cases of torsades de pointes have been reported during post-marketing surveillance. Use with caution in patients with known QT prolongation, hypokalemia, hypomagnesemia, bradycardia, or taking antiarrhythmics. Hepatotoxicity: Severe hepatic events, including hepatic necrosis and hepatic failure, some resulting in death, have been reported. Superinfection: Use of azithromycin may result in overgrowth of non-susceptible organisms including fungi. Clostridium difficile-Associated Diarrhea has been reported with azithromycin.",
+      "adverse_reactions": "Common: Nausea, vomiting, abdominal pain, diarrhea. Cardiovascular: QT prolongation, torsades de pointes (rare but potentially fatal), ventricular arrhythmias. Hepatic: Abnormal liver function tests, hepatic necrosis, hepatic failure. Skin: Rash, photosensitivity, Stevens-Johnson syndrome (rare). Hearing: Reversible hearing loss/deafness with high-dose long-term use.",
+      "contraindications": "Known hypersensitivity to azithromycin, erythromycin, or any macrolide antibiotic. History of cholestatic jaundice/hepatic dysfunction associated with prior azithromycin use.",
+      "drug_interactions": "QT-prolonging drugs: Additive QT prolongation risk (antiarrhythmics, fluoroquinolones, antipsychotics). Warfarin: Potentiation of anticoagulant effect. Digoxin: Increased digoxin levels. Ergot alkaloids: Avoid combination (ergotism risk)."
+    }
+  }
+]
