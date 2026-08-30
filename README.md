@@ -1,6 +1,6 @@
 # PharmacoRAG 
 
-**PharmacoRAG** is a Pharmacovigilance Intelligence Assistant powered by a Multi-Agent RAG architecture. Built for AgentCon 2026, it aims to transform drug safety surveillance in India (Bharat) by turning scattered adverse event data into actionable, regulatory-grade intelligence.
+**PharmacoRAG** is a Pharmacovigilance Intelligence Assistant powered by a Multi-Agent RAG architecture. Built for India, it aims to transform drug safety surveillance in India (Bharat) by turning scattered adverse event data into actionable, regulatory-grade intelligence.
 
 This is an **agentic workflow system**, not a chatbot.
 
