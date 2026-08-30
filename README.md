@@ -1,4 +1,4 @@
-# PharmacoRAG — AgentCon 2026
+# PharmacoRAG 
 
 **PharmacoRAG** is a Pharmacovigilance Intelligence Assistant powered by a Multi-Agent RAG architecture. Built for AgentCon 2026, it aims to transform drug safety surveillance in India (Bharat) by turning scattered adverse event data into actionable, regulatory-grade intelligence.
 
@@ -54,7 +54,7 @@ npm run dev
 ```
 Navigate to `http://localhost:5173` to view the application.
 
-## 1. 🧪 Your AgentCon 2026 Project — PharmacoRAG
+## 1. 🧪 Project — PharmacoRAG
 
 - Built **PharmacoRAG**, a Pharmacovigilance (drug safety) Intelligence Assistant for AgentCon 2026
 - Solves a real-world problem: drug adverse event reports in India (CDSCO/PvPI) are fragmented and hard to analyse at scale
@@ -109,20 +109,3 @@ Navigate to `http://localhost:5173` to view the application.
 - **Safety-critical AI**: Implemented a dedicated triage layer to ensure high-stakes medical alerts are never missed — a key concern in regulated domains
 
 ---
-
-## 5. 🎯 Internship Expectations & Career Goals
-
-- Looking to apply my experience building **production-grade AI/agentic systems** in a real engineering environment
-- Excited to work on problems that combine **AI, software engineering, and real-world impact** — similar to what I built with PharmacoRAG
-- Want to deepen my skills in **LLM application development**, multi-agent systems, and scalable backend architecture
-- Hope to learn from senior engineers about best practices in reliability, testing, and shipping AI features responsibly
-- Long-term goal: Build AI-powered products that solve meaningful problems in healthcare, safety, or knowledge-intensive domains
-- Bring a builder's mindset — comfortable going from idea → architecture → working system independently
-
-
-## 🧪 Demo Scenarios for Judges
-
-1. **Core RAG**: Search *"Adverse events for Metformin"* in the main search bar.
-2. **Safety Critical**: Search *"Amoxicillin causing anaphylaxis"* to trigger the Safety Triage Agent's critical alert and notification workflow.
-3. **Drug Comparison**: Select a drug safety profile (e.g., click *Metformin* on the homepage), navigate to the **Compare** tab, enter a second drug (e.g., *Atorvastatin*), and run the optimized side-by-side comparison.
-4. **India-specific Context**: Search *"Nimesulide liver failure in children"* to test retrieval of localized CDSCO safety alerts.
