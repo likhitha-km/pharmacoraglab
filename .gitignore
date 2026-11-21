@@ -1,11 +1,7 @@
 # Dependencies
 node_modules/
-/frontend/node_modules/
-/backend/node_modules/
 
 # Local Model Cache
-models_cache/
-/backend/models_cache/
 
 # Environments & Secrets
 .env
@@ -14,8 +10,6 @@ models_cache/
 .env.test.local
 .env.production.local
 *.env
-/backend/.env
-/frontend/.env
 
 # OS Files
 .DS_Store
@@ -41,3 +35,7 @@ lerna-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# PharmacoRAG v2
+server/data/
+web/dist/

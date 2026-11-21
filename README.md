@@ -1,111 +1,84 @@
-# PharmacoRAG 
+# PharmacoRAG
 
-**PharmacoRAG** is a Pharmacovigilance Intelligence Assistant powered by a Multi-Agent RAG architecture. Built for India, it aims to transform drug safety surveillance in India (Bharat) by turning scattered adverse event data into actionable, regulatory-grade intelligence.
+**Drug safety answers you can defend.**
 
-This is an **agentic workflow system**, not a chatbot.
+PharmacoRAG is an investigation workspace for pharmacovigilance teams. A safety professional asks a question in plain words — *"Is there evidence of severe skin reactions with Tegretol in Indian patients, and what supports or contradicts it?"* — and PharmacoRAG gathers reported cases, published studies, product labels and Indian regulatory actions, weighs what supports and what contradicts the concern, and drafts a brief in which **every statement links to the exact passage or calculation behind it**. People stay in charge: they confirm the plan, review the findings and sign them off.
 
-## 🏆 Key Innovations
-- **Zero-Cost Local Stack**: Uses Groq (free tier API) for LLM reasoning and `Xenova/all-MiniLM-L6-v2` for localized vector embeddings, ensuring zero API costs for embeddings and data privacy.
-- **Multi-Agent Architecture**: 6 specialized AI agents (Orchestrator, Query Understanding, Retrieval, Synthesis, Citation, Triage) collaborate to process complex PV queries.
-- **Safety Critical Triage**: Automatically flags life-threatening adverse drug reactions (ADRs) and escalating pediatric/pregnancy signals in real-time.
-- **Automated Evidence Grounding**: Every claim is cited directly against retrieved FDA FAERS, CDSCO, WHO, and Drug Label chunks.
+It is not a case-processing system and it does not make clinical or regulatory decisions.
 
-## 🚀 Getting Started
+## What it does
 
-### Prerequisites
-- Docker (for ChromaDB)
-- Node.js 18+
-- Groq API Key (Get free key at [console.groq.com](https://console.groq.com))
+| | |
+|---|---|
+| **Understands the question** | Recognises Indian brand names (Dolo, Glycomet, Tegretol…), misspellings and generic names; maps plain-language reactions ("severe skin reactions") to the terms actually used in reports, and shows how many reports exist for each, **before anything runs**. |
+| **Gathers evidence** | FDA adverse event reports (openFDA), current US product labels (DailyMed), PubMed (Europe PMC as fallback), a curated record of CDSCO/PvPI actions and WHO alerts with links to the official notices, and your organisation's own case data and documents. |
+| **Finds disagreement on purpose** | Runs separate searches for studies reporting *no* or weaker association, and always shows supporting, contradicting and inconclusive evidence side by side. Anything set aside is listed with a reason. |
+| **Calculates honestly** | Report counts, trends adjusted for reporting volume, seriousness, demographics, reporting odds ratio and proportional reporting ratio with 95% ranges, small-number suppression, duplicate and publicity-effect warnings, and whether the reaction is in the label. Every figure shows its method and inputs and is calculated by tested code, never by the writing assistant. |
+| **Checks every statement** | Figures must appear in the cited source; cited sources must exist; overstatement ("causes", "proves", "safe") is reworded; each statement is checked for whether its sources really say it. Unsupported statements are removed and listed; uncertain ones are flagged for the reviewer. |
+| **Human review and sign-off** | Review queue, reviewer assignment, comments on statements, figures and sources, mentions, approve / request changes / return / reject with reasons. The owner of an investigation can never approve it. AI-drafted and human-written text stay distinguishable across versions. |
+| **Reproducible and auditable** | Every run stores its plan, sources, passages with fingerprints, figures and method versions. Re-running shows exactly what changed. A tamper-evident activity log records every action. Downloads: PDF, editable Word, and the complete investigation record. |
+| **Watchlist** | Re-check a question automatically every day/week/month and get notified when new reports, studies or regulatory actions change the picture. |
+| **Organisations and access** | Separate, isolated organisation workspaces; roles (organisation admin, safety lead, investigator, medical reviewer, auditor, viewer) plus custom roles; teams; investigation-level sharing; invitations; two-step sign-in; session management. |
+| **Your data** | Upload CSV/Excel case exports with automatic column matching, validation, duplicate and missing-field reports and versioning. Personal details are hidden automatically, case numbers are replaced by private codes and descriptions are encrypted. Upload PDFs or text documents to your private library. |
 
-### 1. Environment Setup
-Add your Groq API key to the backend environment file:
+## Running it
+
+Requirements: **Node.js 20 or newer**. Nothing else is needed for a trial — the server includes its own database.
+
 ```bash
-echo 'GROQ_API_KEY="your_groq_api_key_here"' > backend/.env
-```
-
-### 2. Start the Database
-Start the persistent ChromaDB container:
-```bash
-docker compose up -d
-```
-*(Wait 10 seconds for it to fully initialize)*
-
-### 3. Install & Ingest Data
-Install backend dependencies and build the vector database from our seed datasets:
-```bash
-cd backend
+# 1. Server
+cd server
 npm install
-npm run ingest
-```
+cp .env.example .env          # optional: add NEBIUS_API_KEY
+npm run seed                  # optional: demo organisation with one account per role
+npm start                     # http://localhost:4000
 
-### 4. Run the Servers
-**Backend:**
-```bash
-# In the backend directory
-npm run dev
-```
-
-**Frontend:**
-```bash
-# Open a new terminal
-cd frontend
+# 2. Web app (second terminal)
+cd web
 npm install
-npm run dev
+npm run dev                   # http://localhost:5173
 ```
-Navigate to `http://localhost:5173` to view the application.
 
-## 1. 🧪 Project — PharmacoRAG
+Demo accounts created by `npm run seed` (password `Demo-Safety-2026`): `admin@`, `lead@`, `investigator@`, `reviewer@`, `auditor@`, `viewer@example.com`. Or create your own workspace from the sign-up page.
 
-- Built **PharmacoRAG**, a Pharmacovigilance (drug safety) Intelligence Assistant for AgentCon 2026
-- Solves a real-world problem: drug adverse event reports in India (CDSCO/PvPI) are fragmented and hard to analyse at scale
-- The system transforms scattered adverse event data into **regulatory-grade intelligence** — not just a chatbot, but a full agentic workflow
-- Ingests data from **4 real-world sources**: FDA FAERS, CDSCO (India), WHO safety alerts, and Drug Label databases
-- Key features:
-  - Automatically **flags life-threatening ADRs** (e.g., anaphylaxis from Amoxicillin) in real-time
-  - Detects India-specific signals (e.g., Nimesulide liver failure in children flagged by CDSCO)
-  - Provides **side-by-side drug safety comparisons** (e.g., Metformin vs Atorvastatin)
-  - Supports follow-up chat for deeper investigation after initial results
+A fictional case export to try uploads is in `server/sample-data/example-case-export.csv`.
 
----
+> Run `npm run seed` while the server is stopped — the built-in database allows one process at a time (a lock prevents accidents).
 
-## 2. ⚙️ Technical Implementation & Architecture
+### Single service / production
 
-- **Stack**: Node.js backend + React (Vite) frontend + ChromaDB (vector DB via Docker)
-- **LLM**: Groq API (free tier) using a 70B model for synthesis reasoning — zero cost, high performance
-- **Embeddings**: `Xenova/all-MiniLM-L6-v2` running **locally in Node.js** — no external embedding API calls, ensuring data privacy
-- **Vector Database**: ChromaDB with 4 separate collections (FAERS, CDSCO, WHO, Drug Labels)
-- **Multi-Agent Pipeline** — 6 specialized agents orchestrated sequentially:
-  1. **Orchestrator Agent** — routes the query through the full pipeline, tracks timing & traces
-  2. **Query Understanding Agent** — parses intent, extracts drug names, urgency level, and query type
-  3. **Retrieval Agent** — performs hybrid retrieval: queries all 4 ChromaDB collections in parallel + hits live FDA OpenFDA API simultaneously
-  4. **Synthesis Agent** — uses the 70B LLM to reason over evidence and produce a structured PV report
-  5. **Citation Agent** — grounds every claim to specific source documents with full attribution
-  6. **Triage Agent** — assesses safety criticality and triggers CDSCO/PvPI escalation alerts when needed
-- **Retrieval logic**: Cosine similarity scoring, deduplication, cross-collection merging, sorted by relevance
-- **Frontend components**: `AgentTrace` (live pipeline visualization), `EvidenceCard`, `SeverityChart`, `TrendChart`, `DrugCompare`, `AutoEscalationToast`
+`npm run build` in `web/` and the server serves the built app itself on port 4000. For production use PostgreSQL 16 with pgvector:
 
----
+```bash
+# .env next to docker-compose.yml: POSTGRES_PASSWORD, SESSION_SECRET, DATA_ENCRYPTION_KEY, PSEUDONYM_KEY, NEBIUS_API_KEY
+docker compose up -d          # http://localhost:4000
+```
 
-## 3. 🧠 Problem-Solving Approach
+### Tests
 
-- Identified that pharmacovigilance data is siloed across multiple regulatory bodies (FDA, CDSCO, WHO) — no unified tool exists for Indian PV analysts
-- Chose a **multi-agent architecture** over a monolithic RAG pipeline to allow each concern (retrieval, synthesis, citation, triage) to be independently optimized and debugged
-- Solved the **zero-cost embedding problem** by running `all-MiniLM-L6-v2` locally via Xenova/Transformers.js instead of calling paid embedding APIs
-- Handled **parallel retrieval** across 4 collections using `Promise.allSettled()` — ensures one failing source doesn't break the whole pipeline
-- Built **graceful fallbacks** at every agent step — if an agent fails, the pipeline continues with safe defaults rather than crashing
-- Used **skipCitation / skipTriage** flags in the orchestrator to optimize the drug comparison workflow (avoids redundant agent calls for batch queries)
+```bash
+cd server && npm test         # statistics, statement checking, permissions, privacy, organisation isolation, audit tamper detection
+```
 
----
+## Services and cost
 
-## 4. 🤖 AI/ML Knowledge
+| Service | Use | Cost |
+|---|---|---|
+| Nebius AI Studio / Token Factory | Question interpretation, evidence weighing, brief drafting, statement checking (fast and strong model tiers with automatic fallback) | Paid per use — the only paid component. Estimated cost is shown per organisation under *Usage*. |
+| openFDA (FAERS, drug labels) | Case counts, patterns, labels | Free, no account. Optional free key raises daily limits. |
+| PubMed, Europe PMC | Literature | Free, no account |
+| NLM RxNorm | Drug name recognition | Free, no account |
+| Local search model (BAAI bge-small, open source) | Meaning-based search, runs on the server | Free |
+| PostgreSQL + pgvector / built-in PGlite | Storage and search | Free, open source |
 
-- **RAG (Retrieval-Augmented Generation)**: Understand how to combine vector search with LLM generation to produce grounded, evidence-backed answers
-- **Vector Embeddings**: Know how sentence transformers (like MiniLM) convert text to dense vectors, and how cosine similarity measures semantic closeness
-- **ChromaDB**: Experience with a local vector store — creating collections, upserting chunks, querying with embeddings and metadata filters
-- **LLM Prompting**: Wrote structured prompts for the 70B model to produce JSON-formatted PV reports with confidence scores, severity distributions, and recommended actions
-- **Agentic Workflows**: Understand orchestration patterns — how to chain agents, pass context between steps, and handle errors at each stage
-- **Multi-Agent Systems**: Each agent has a single responsibility (SRP), making the system modular, testable, and scalable
-- **Data Chunking & Ingestion**: Built custom ingestors (FAERS, CDSCO, WHO, Drug Labels) that parse, chunk, and embed domain-specific documents into the vector store
-- **Safety-critical AI**: Implemented a dedicated triage layer to ensure high-stakes medical alerts are never missed — a key concern in regulated domains
+Without a Nebius key PharmacoRAG still works: briefs are built from the figures and source passages and checked by fixed rules, and the interface says so.
 
----
+## Project layout
+
+```
+server/    API, investigation steps, analytics, sources, permissions, exports, tests
+web/       React web app
+docs/      DECISIONS.md — what was verified, corrected or left out from the planning documents
+```
+
+The original prototype is preserved in git history on the `main` branch.
