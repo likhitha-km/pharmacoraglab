@@ -57,6 +57,8 @@ export function EvidenceMeta({ e }) {
       <Badge tone="outline"><K.icon size={12} />{K.label}</Badge>
       {e.included && st && <Badge tone={st.tone}>{st.label}</Badge>}
       {e.quality_tier && QUALITY[e.quality_tier] && <Badge tone={QUALITY[e.quality_tier].tone}>{QUALITY[e.quality_tier].label}</Badge>}
+      {e.metadata?.foundBy && <Badge tone="outline" title="Found by extra searches for evidence against or limiting the association">Found by the counter-evidence agent</Badge>}
+      {e.metadata?.fullText && <Badge tone="ok" title={`Full text read: ${e.metadata.fullText.section}`}>Full text read</Badge>}
       {e.published_at && <span className="tiny muted">{String(e.published_at).slice(0, 10)}</span>}
     </div>
   );
@@ -118,6 +120,7 @@ export function InspectorDrawer({ refId, evidence, metrics, onClose, onComment }
         </dl>
         {md.abstract && md.abstract !== e.passage && <details><summary className="small" style={{ cursor: 'pointer' }}>Show the full abstract</summary><p className="passage" style={{ marginTop: 8, fontSize: 14 }}><Highlighted text={md.abstract} ranges={[]} /></p></details>}
         {e.url && <a className="btn" href={e.url} target="_blank" rel="noreferrer"><ExternalLink size={15} />Open the original source</a>}
+        {md.fullText?.url && <a className="btn" href={md.fullText.url} target="_blank" rel="noreferrer"><ExternalLink size={15} />Read the full text (free)</a>}
       </div>
     </Drawer>
   );

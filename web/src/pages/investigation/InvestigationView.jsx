@@ -7,6 +7,7 @@ import {
   StatusBadge, PriorityBadge, AttentionBadge, fmtDate, fmtDateTime, timeAgo, Avatar,
 } from '../../components/ui.jsx';
 import { InspectorCtx, InspectorDrawer } from './shared.jsx';
+import RevealHeading from '../../components/motion/RevealHeading.jsx';
 import PlanPanel from './PlanPanel.jsx';
 import Progress from './Progress.jsx';
 import BriefTab from './BriefTab.jsx';
@@ -14,6 +15,7 @@ import EvidenceTab from './EvidenceTab.jsx';
 import CasesTab from './CasesTab.jsx';
 import ReviewTab from './ReviewTab.jsx';
 import HistoryTab from './HistoryTab.jsx';
+import FollowUps from './FollowUps.jsx';
 
 const ROLE_LABEL = { owner: 'Owner', investigator: 'Investigator', reviewer: 'Reviewer', collaborator: 'Collaborator', viewer: 'Viewer' };
 
@@ -147,11 +149,11 @@ export default function InvestigationView() {
         <div className="small muted" style={{ marginBottom: 6 }}><Link to="/investigations">Investigations</Link> / {d.ref}</div>
         <div className="inv-head">
           <div style={{ minWidth: 0, flex: 1 }}>
-            <h1>{d.title}</h1>
+            <RevealHeading as="h1" text={d.title} />
             <div className="inv-meta">
               <StatusBadge status={d.status} /><PriorityBadge priority={d.priority} /><AttentionBadge attention={d.attention} />
               {d.watch_enabled && <Badge tone="outline"><Eye size={12} />Re-checked every {d.watch_every_days} days</Badge>}
-              <span>{d.ref}</span><span>Owner: {d.owner?.name}</span>
+              <span>Owner: {d.owner?.name}</span>
               {d.due_date && <span className="row"><CalendarClock size={13} />Due {fmtDate(d.due_date)}</span>}
               <span>Updated {timeAgo(d.updated_at)}</span>
               {(d.tags || []).map((t) => <Badge key={t} tone="outline">{t}</Badge>)}
@@ -193,7 +195,7 @@ export default function InvestigationView() {
             {tab === 'brief' && (brief.loading && !brief.data ? <Loading lines={10} /> : (
               <>{version && <div style={{ marginBottom: 12 }}><Button size="sm" onClick={() => setVersion(null)}>Back to the current version</Button></div>}
                 <BriefTab inv={d} brief={brief.data} versionView={!!version && version !== d.current_brief_version} onComment={comment} reload={async () => { await inv.reload(); await brief.reload(); }} />
-                {evidence.data && <p className="small muted" style={{ marginTop: 12 }}>{counts.supporting} supporting, {counts.contradicting} contradicting and {counts.inconclusive} inconclusive sources — <button className="btn btn-sm btn-ghost" onClick={() => setTab('evidence')}>see all evidence</button></p>}</>
+                {evidence.data && <p className="small muted" style={{ marginTop: 12 }}>{counts.supporting} supporting, {counts.contradicting} contradicting and {counts.inconclusive} inconclusive sources — <button className="btn btn-sm btn-ghost" onClick={() => setTab('evidence')}>see all evidence</button></p>}<div style={{ marginTop: 20 }}><FollowUps inv={d} /></div></>
             ))}
             {tab === 'evidence' && (evidence.loading && !evidence.data ? <Loading /> : <EvidenceTab data={evidence.data} coverage={cases.data?.coverage} />)}
             {tab === 'cases' && (cases.loading && !cases.data ? <Loading /> : <CasesTab data={cases.data} />)}

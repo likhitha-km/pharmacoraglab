@@ -29,7 +29,7 @@ export default function PlanPanel({ inv, onChanged, onStarted, readOnly }) {
   const editable = !readOnly && inv.access.canEdit;
 
   return (
-    <div className="stack" style={{ gap: 16 }}>
+    <div className="stack stack-lg">
       <Card>
         <div className="spread" style={{ alignItems: 'flex-start' }}>
           <div style={{ flex: 1 }}>
@@ -50,7 +50,7 @@ export default function PlanPanel({ inv, onChanged, onStarted, readOnly }) {
       {plan.clarifications?.map((c, i) => <Alert key={i} tone="warn" title="Please check">{c.message}</Alert>)}
 
       <div className="grid grid-2">
-        <Card title={<span className="row"><Pill size={16} />Medicine</span>}>
+        <Card icon={Pill} title="Medicine">
           <div className="stack">
             {plan.drugs.map((d, i) => (
               <div key={i} className="spread">
@@ -69,7 +69,7 @@ export default function PlanPanel({ inv, onChanged, onStarted, readOnly }) {
           </div>
         </Card>
 
-        <Card title={<span className="row"><Activity size={16} />Reaction</span>}>
+        <Card icon={Activity} title="Reaction">
           <div className="stack">
             {plan.events.length === 0 && <p className="small muted">No specific reaction — all reported reactions for the medicine will be reviewed.</p>}
             {plan.events.map((e, i) => (
@@ -94,7 +94,7 @@ export default function PlanPanel({ inv, onChanged, onStarted, readOnly }) {
           </div>
         </Card>
 
-        <Card title={<span className="row"><Users size={16} />Population, place and period</span>}>
+        <Card icon={Users} title="Population, place and period">
           <div className="stack">
             <div><div className="label" style={{ marginBottom: 6 }}>Population</div>
               <div className="row-wrap">{Object.entries(POP).map(([k, l]) => (
@@ -110,7 +110,7 @@ export default function PlanPanel({ inv, onChanged, onStarted, readOnly }) {
           </div>
         </Card>
 
-        <Card title={<span className="row"><Database size={16} />Sources to search</span>}>
+        <Card icon={Database} title="Sources to search">
           <div className="stack-sm">
             {Object.entries(SRC).map(([k, l]) => (
               <label key={k} className="checkbox"><input type="checkbox" disabled={!editable} checked={plan.sources[k] !== false} onChange={(e) => revise({ sources: { [k]: e.target.checked } })} />{l}</label>

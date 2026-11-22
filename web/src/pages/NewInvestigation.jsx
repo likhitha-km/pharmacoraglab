@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, FileText, Info } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, Info, LayoutTemplate } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Alert, Button, Card, Field, useLoad, useAction } from '../components/ui.jsx';
+import RevealHeading from '../components/motion/RevealHeading.jsx';
 
 const POPULATIONS = [['children', 'Children'], ['elderly', 'Older adults'], ['pregnancy', 'Pregnancy'], ['women', 'Women'], ['men', 'Men']];
 const SOURCES = [['cases', 'Reported cases (FDA adverse event reports)'], ['literature', 'Published studies (PubMed / Europe PMC)'], ['labels', 'US product labels'], ['regulatory', 'India regulatory actions and WHO alerts'], ['organisation', 'Your organisation’s data and documents']];
@@ -43,9 +44,9 @@ export default function NewInvestigation() {
   if (!can('investigation.create')) return <div className="content"><Alert tone="warn">Your role does not allow starting investigations.</Alert></div>;
   return (
     <div className="content" style={{ maxWidth: 980 }}>
-      <div className="page-head"><div><h1>New investigation</h1><p>Describe the safety question in your own words. You will see how it was understood before anything runs.</p></div></div>
-      <div className="split" style={{ gridTemplateColumns: 'minmax(0,1fr) 300px' }}>
-        <div className="stack" style={{ gap: 16 }}>
+      <div className="page-head"><div><RevealHeading as="h1" text="New investigation" /><p data-reveal="fade" style={{ '--d': '220ms' }}>Describe the safety question in your own words. You will see how it was understood before anything runs.</p></div></div>
+      <div className="split split-300">
+        <div className="stack stack-lg">
           <Card>
             <Field label="Safety question" hint="Name the medicine (brand or generic) and the reaction. Add a population, country or period if relevant.">
               <textarea className="textarea question-box" value={question} onChange={(e) => setQuestion(e.target.value)} autoFocus
@@ -79,8 +80,8 @@ export default function NewInvestigation() {
           </div>
           {busy && <p className="small muted" style={{ textAlign: 'right' }}>Understanding the question and checking how the reaction is reported for this medicine…</p>}
         </div>
-        <div className="stack" style={{ gap: 16 }}>
-          <Card title="Start from a template" pad={false}>
+        <div className="stack stack-lg">
+          <Card icon={LayoutTemplate} title="Start from a template" pad={false}>
             {(templates.data || []).map((t) => (
               <button key={t.id} onClick={() => useTemplate(t)} className="row" style={{ alignItems: 'flex-start', width: '100%', textAlign: 'left', padding: '10px 16px', border: 0, borderBottom: '1px solid var(--border)', background: templateId === t.id ? 'var(--accent-soft)' : 'transparent', cursor: 'pointer' }}>
                 <FileText size={15} style={{ marginTop: 3, flex: 'none', color: 'var(--text-3)' }} /><span><span style={{ fontWeight: 550, display: 'block' }}>{t.name}</span><span className="small muted">{t.description}</span></span>

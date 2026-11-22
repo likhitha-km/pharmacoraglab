@@ -192,3 +192,52 @@ test('PubMed records are read correctly, including retraction status', () => {
   assert.match(a.abstractText, /^Results: No increase/);
   assert.deepEqual(a.pubTypeList.pubType, ['Retracted Publication']);
 });
+
+// ─── Time to onset and upload mapping ───────────────────────────────────────
+import { timeToOnset } from '../src/pipeline/cases.js';
+test('time to onset uses only real start and reaction dates', () => {
+  const r = timeToOnset([
+    { drug_start_date: '2024-01-01', event_date: '2024-01-05' }, { drug_start_date: '2024-01-01', event_date: '2024-03-01' },
+    { drug_start_date: '2024-02-01', event_date: '2024-01-01' }, { event_date: '2024-01-01' }, { drug_start_date: '2024-01-01', event_date: '2024-01-01' },
+  ]);
+  assert.equal(r.withDates, 3); assert.equal(r.invalid, 1); assert.equal(r.notRecorded, 1); assert.equal(r.medianDays, 4);
+  assert.deepEqual(r.bands.map((b) => b.count), [1, 1, 0, 1, 0, 0]);
+});
+test('upload mapping tells the medicine start date from the reaction date', () => {
+  const m = suggestMapping(['Case ID', 'Drug name', 'Reaction', 'Drug start date', 'Onset date']);
+  assert.equal(m.drugStartDate, 'Drug start date'); assert.equal(m.eventDate, 'Onset date');
+});
+
+// ─── Agents ─────────────────────────────────────────────────────────────────
+import { bestParagraph } from '../src/agents/fullTextReader.js';
+import { cleanTerms } from '../src/agents/counterEvidence.js';
+import { checkAnswer, tableText } from '../src/agents/followUp.js';
+test('the full-text reader picks a results paragraph about the medicine and the reaction', () => {
+  const terms = { drugNames: ['carbamazepine'], phrases: ['stevens-johnson syndrome'] };
+  const p = bestParagraph([
+    { section: 'Methods', text: 'We reviewed carbamazepine records for Stevens-Johnson syndrome between 2010 and 2020 in 4 hospitals.' },
+    { section: 'Results', text: 'Of 120 patients taking carbamazepine, 14 developed Stevens-Johnson syndrome within 8 weeks of starting.' },
+    { section: 'Discussion', text: 'Skin reactions are serious and need attention from clinicians in every setting we studied.' },
+  ], terms);
+  assert.equal(p.section, 'Results');
+  assert.equal(bestParagraph([{ section: 'Results', text: 'Nothing about the medicine here, only general remarks on rashes and care.' }], terms), null);
+});
+test('agent search words are reduced to plain words', () => {
+  assert.equal(cleanTerms('HLA-B*1502 negative "patients") OR 1=1; DROP'), 'HLA-B*1502 negative patients OR 1 1 DROP');
+});
+test('follow-up answers keep only cited statements and flag figures not in the source', () => {
+  const sources = { E1: { text: 'In 120 patients, 14 developed the reaction.' }, M4: { text: 'Reporting odds ratio: 11.56' } };
+  const r = checkAnswer([
+    { text: '14 of 120 patients developed the reaction.', refs: ['E1'] },
+    { text: 'The reporting odds ratio was 12.9.', refs: ['M4'] },
+    { text: 'This proves the medicine causes it.', refs: ['Z9'] },
+  ], sources);
+  assert.equal(r.removed, 1);
+  assert.equal(r.statements[0].status, 'supported');
+  assert.equal(r.statements[1].status, 'partly');
+});
+test('case figures are available to the follow-up agent as plain lines', () => {
+  const t = tableText('sex', { sex: [{ label: 'Female', count: 40, display: '40', pct: 58 }, { label: 'Male', count: 29, display: '29', pct: 42 }] });
+  assert.match(t, /Female: 40 \(58%\)/);
+  assert.equal(tableText('onset', { orgCases: { onset: { withDates: 0 } } }), null);
+});

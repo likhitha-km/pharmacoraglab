@@ -1,7 +1,10 @@
 import { EventEmitter } from 'node:events';
 import { q, one, many } from '../db/index.js';
 import { gatherCases } from './cases.js';
-import { gatherEvidence, regulatoryActionsFor } from './evidence.js';
+import { gatherEvidence, regulatoryActionsFor, highlights, searchTerms } from './evidence.js';
+import { TEAM } from '../agents/team.js';
+import { counterEvidenceAgent } from '../agents/counterEvidence.js';
+import { fullTextReaderAgent } from '../agents/fullTextReader.js';
 import { analyse } from './analytics.js';
 import { weighEvidence, writeBrief } from './synthesis.js';
 import { verifyBrief, ensureBalance, attention } from './verification.js';
@@ -14,13 +17,15 @@ import { config } from '../config.js';
 export const STEPS = [
   ['cases', 'Gathering reported cases'],
   ['evidence', 'Searching literature, product labels and regulatory notices'],
+  ['counter', 'Looking for evidence against the association'],
+  ['reading', 'Reading the full text of open-access studies'],
   ['analysis', 'Analysing reporting patterns'],
   ['weighing', 'Weighing supporting and contradicting evidence'],
   ['writing', 'Writing the investigation brief'],
   ['checking', 'Checking every statement against its source'],
   ['review', 'Final wording and priority review'],
 ];
-const CHECK_STEPS = ['cases', 'evidence', 'analysis'];
+const CHECK_STEPS = ['cases', 'evidence', 'counter', 'reading', 'analysis'];
 
 export const bus = new EventEmitter();
 bus.setMaxListeners(500);
@@ -28,7 +33,7 @@ bus.setMaxListeners(500);
 class Cancelled extends Error {}
 
 function freshSteps(kind) {
-  return STEPS.filter(([k]) => kind !== 'check' || CHECK_STEPS.includes(k)).map(([key, label]) => ({ key, label, status: 'waiting', detail: '', startedAt: null, finishedAt: null }));
+  return STEPS.filter(([k]) => kind !== 'check' || CHECK_STEPS.includes(k)).map(([key, label]) => ({ key, label, agent: TEAM[key]?.name || null, job: TEAM[key]?.job || null, actions: [], status: 'waiting', detail: '', startedAt: null, finishedAt: null }));
 }
 
 export async function startRun(ctx, inv, { trigger = 'manual' } = {}) {
@@ -72,6 +77,8 @@ async function execute(ctx, inv, run, kind) {
     await save(); emit('step', { step: key });
   };
   const progress = (key) => (detail) => { step(key).detail = detail; emit('step', { step: key }); };
+  // Agents report each action; the timeline shows the latest ones live.
+  const act = (key) => (a) => { const st = step(key); st.actions = [...(st.actions || []), a].slice(-12); st.detail = a.detail; emit('step', { step: key }); };
   const finish = async (key, detail, status = 'done') => {
     Object.assign(step(key), { status, detail, finishedAt: new Date().toISOString() });
     await save(); emit('step', { step: key });
@@ -92,6 +99,33 @@ async function execute(ctx, inv, run, kind) {
     cohort.label = ev.label;
     const lit = ev.items.filter((i) => i.sourceKind === 'literature').length;
     await finish('evidence', `${ev.items.length} passages selected (${lit} from literature); ${ev.excluded.length} items set aside with reasons`, ev.coverage.some((c) => c.status === 'unavailable') ? 'partial' : 'done');
+
+    // Counter-evidence agent: extra searches for evidence against or limiting the association.
+    const agentRecord = {};
+    const literatureOn = plan.sources.literature !== false;
+    current = 'counter';
+    await begin('counter', 'Planning searches');
+    if (literatureOn) {
+      const previous = kind === 'check' ? await previousAgents(inv.id, run.id) : null;
+      const counter = await counterEvidenceAgent({ plan, evidence: ev.items, usage, orgId: inv.org_id, reuse: previous?.counter?.searches, onAction: act('counter') });
+      ev.items.push(...counter.items);
+      ev.excluded.push(...counter.excluded);
+      agentRecord.counter = { searches: counter.searches, planner: counter.planner, added: counter.items.length, setAside: counter.excluded.length, actions: counter.actions };
+      coverage.push({ source: 'Counter-evidence searches (PubMed)', status: counter.reached ? 'searched' : 'unavailable', detail: `${counter.searches.length} targeted searches; ${counter.items.length} additional studies added` });
+      await finish('counter', `${counter.items.length} additional ${counter.items.length === 1 ? 'study' : 'studies'} found by ${Math.min(counter.searches.length, 4)} targeted searches`, counter.reached ? 'done' : 'partial');
+    } else await finish('counter', 'Not run: literature is excluded from this investigation', 'skipped');
+
+    // Full-text reader: reads open-access studies beyond the abstract.
+    current = 'reading';
+    await begin('reading', 'Checking which studies are free to read');
+    if (literatureOn) {
+      const reader = await fullTextReaderAgent({ plan, evidence: ev.items, onAction: act('reading') });
+      const { drugNames, phrases } = searchTerms(plan);
+      for (const it of ev.items) if (it.metadata?.fullText) it.highlight = highlights(it.passage, [...drugNames, ...phrases]);
+      agentRecord.reading = { read: reader.read, articles: reader.articles, actions: reader.actions };
+      await finish('reading', reader.read ? `Full text read for ${reader.read} ${reader.read === 1 ? 'study' : 'studies'}` : 'No open-access full text added; abstracts are used');
+    } else await finish('reading', 'Not run: literature is excluded from this investigation', 'skipped');
+    await q('UPDATE runs SET agents=$2 WHERE id=$1', [run.id, JSON.stringify(agentRecord)]);
 
     current = 'analysis';
     await begin('analysis', 'Calculating');
@@ -165,6 +199,12 @@ async function execute(ctx, inv, run, kind) {
   }
 }
 
+/** The previous completed run's agent record (for repeating the same searches). */
+async function previousAgents(invId, runId) {
+  const r = await one(`SELECT agents FROM runs WHERE investigation_id=$1 AND id<>$2 AND status IN ('completed','partial') AND agents IS NOT NULL ORDER BY run_number DESC LIMIT 1`, [invId, runId]);
+  return r?.agents || null;
+}
+
 async function insertEvidence(inv, run, it) {
   await q(`INSERT INTO evidence_items (org_id, investigation_id, run_id, ref, document_id, chunk_id, source_kind, source_name, external_id, title, url,
     published_at, jurisdiction, study_type, passage, highlight, content_hash, relevance, retrieval_reason, lane, stance, quality_tier, quality_reason,
@@ -193,9 +233,14 @@ export async function diffRuns(prevRunId, currRunId) {
   ]);
   const key = (e) => `${e.source_kind}:${e.external_id}:${e.metadata?.section || ''}`;
   const pm = new Map(pe.map((e) => [key(e), e]));
-  const cm = new Map(ce.map((e) => [key(e), e]));
-  const added = ce.filter((e) => !pm.has(key(e))).map((e) => ({ ref: e.ref, title: e.title, kind: e.source_kind, stance: e.stance }));
-  const removed = pe.filter((e) => !cm.has(key(e))).map((e) => ({ title: e.title, kind: e.source_kind }));
+  // "Found" includes sources the evidence assessor set aside as not relevant: automatic re-checks skip
+  // that assessment, so comparing only included sources would report the same studies as new or gone.
+  const foundSql = `SELECT source_kind, external_id, metadata, ref, title, stance FROM evidence_items WHERE run_id=$1 AND (included OR exclusion_reason LIKE 'Judged not relevant%')`;
+  const [pf, cf] = await Promise.all([many(foundSql, [prevRunId]), many(foundSql, [currRunId])]);
+  const pfKeys = new Set(pf.map(key));
+  const cfKeys = new Set(cf.map(key));
+  const added = ce.filter((e) => !pfKeys.has(key(e))).map((e) => ({ ref: e.ref, title: e.title, kind: e.source_kind, stance: e.stance }));
+  const removed = pf.filter((e) => !cfKeys.has(key(e))).map((e) => ({ title: e.title, kind: e.source_kind }));
   const changedStance = ce.filter((e) => pm.has(key(e)) && pm.get(key(e)).stance !== e.stance && curr.trigger !== 'watch')
     .map((e) => ({ ref: e.ref, title: e.title, from: pm.get(key(e)).stance, to: e.stance }));
   const updatedSource = ce.filter((e) => pm.has(key(e)) && pm.get(key(e)).content_hash !== e.content_hash).map((e) => ({ ref: e.ref, title: e.title }));

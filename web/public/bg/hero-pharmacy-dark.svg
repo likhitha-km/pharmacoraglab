@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 440" fill="none">
+  <rect x="54" y="28" width="72" height="22" rx="6" fill="#1d4a4c" fill-opacity="0.45" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.54" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60 50 h60 v10 h-60 z" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.54" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="42" y="60" width="96" height="128" rx="16" fill="none" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.54" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="54" y="92" width="72" height="56" rx="8" fill="#1d4a4c" fill-opacity="0.45" stroke="none"/>
+  <text x="90" y="129" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="26" fill="#8fe3d6" fill-opacity="0.95">Rx</text>
+  <path d="M58 166 h40 M58 176 h26" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.26" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="rotate(-28 92 248)">
+    <rect x="42" y="230" width="100" height="36" rx="18" fill="none" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.54" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M60 230 h32 v36 h-32 a18 18 0 0 1 0 -36 z" fill="#8fe3d6" fill-opacity="0.22" stroke="none"/>
+    <path d="M92 230 v36" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.54" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="150" cy="300" r="20" fill="none" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.54" stroke-linecap="round" stroke-linejoin="round"/><path d="M136 300 h28" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.26" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="120" cy="330" r="12" fill="#1d4a4c" fill-opacity="0.45" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.54" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="94.5,399.0 72.0,412.0 49.5,399.0 49.5,373.0 72.0,360.0 94.5,373.0" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.54" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="72" cy="386" r="13" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M94.5 373 L124 356 M72 412 L72 432" stroke="#8fe3d6" stroke-opacity="0.95" stroke-width="1.54" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="128" cy="354" r="5" fill="#8fe3d6" fill-opacity="0.5" stroke="none"/><circle cx="72" cy="436" r="4" fill="#8fe3d6" fill-opacity="0.95"/>
+</svg>

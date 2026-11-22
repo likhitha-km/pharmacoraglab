@@ -468,8 +468,10 @@ h4 { font-family: var(--font); font-size: 12px; letter-spacing: 0.05em; }
 .navbar-inner[data-fit="2"] .new-btn-label, .navbar-inner[data-fit="3"] .new-btn-label, .navbar-inner[data-fit="4"] .new-btn-label { display: none; }
 .navbar-inner[data-fit="3"] .nav-link, .navbar-inner[data-fit="4"] .nav-link { padding: 8px 9px; gap: 6px; }
 .navbar-inner[data-fit="3"] .nav-menu-label { display: none; }
-.navbar-inner[data-fit="4"] .navbar-links { display: none; }
-.navbar-inner[data-fit="4"] .btn.mobile-nav { display: inline-flex; }
+.navbar-inner[data-fit="4"] .navbar-links, .navbar-inner[data-fit="5"] .navbar-links { display: none; }
+.navbar-inner[data-fit="4"] .btn.mobile-nav, .navbar-inner[data-fit="5"] .btn.mobile-nav { display: inline-flex; }
+.navbar-inner[data-fit="5"] .navbar-brand-name { display: none; }
+.navbar-inner[data-fit="5"] .user-text, .navbar-inner[data-fit="5"] .user-chevron, .navbar-inner[data-fit="5"] .new-btn-label { display: none; }
 @media (max-width: 700px) {
   .stats-band .inner { grid-template-columns: repeat(2, 1fr); }
   .hero { padding: 36px 8px 28px; }
@@ -495,21 +497,143 @@ h4 { font-family: var(--font); font-size: 12px; letter-spacing: 0.05em; }
 :root { --scene-opacity: 0.22; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --scene-opacity: 0.13; } }
 :root[data-theme='dark'] { --scene-opacity: 0.13; }
-.main { position: relative; isolation: isolate;
-  background:
-    radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 38%),
-    radial-gradient(circle at 4% 96%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 42%); }
-.main::before { content: ''; position: fixed; inset: 64px 0 0 0; z-index: -1; pointer-events: none;
-  background: var(--scene, url('/bg/molecules.svg')) center / cover no-repeat; opacity: var(--scene-opacity); }
-.main.scene-research { --scene: url('/bg/research.svg'); }
-.main.scene-library { --scene: url('/bg/library.svg'); }
-.main.scene-shield { --scene: url('/bg/shield.svg'); }
-.main.scene-molecules { --scene: url('/bg/molecules.svg'); }
+/* No stacking context here, so drawers and windows can rise above the top bar. */
+.main { position: relative; min-height: calc(100vh - 64px); } /* footer starts below the fold: no shift while pages load */
+/* Scenes are drawn by SceneBackdrop (motion.css). */
 .app-foot { background: color-mix(in srgb, var(--surface) 85%, transparent); position: relative; z-index: 1; }
 .auth-side { position: relative; isolation: isolate; }
 .auth-side::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('/bg/auth.svg') center / cover no-repeat; opacity: 0.2; pointer-events: none; }
 .auth-form { position: relative; isolation: isolate; }
 .auth-form::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('/bg/auth-form.svg') center / cover no-repeat; opacity: 0.2; pointer-events: none; }
-@media print { .main::before, .auth-side::before, .auth-form::before { display: none; } }
+@media print { .auth-side::before, .auth-form::before { display: none; } }
 /* Tabs wrap instead of hiding behind sideways scrolling. */
 .tabs { flex-wrap: wrap; overflow: visible; }
+
+/* Layout columns may shrink below their content's natural width, so wide tables
+   scroll inside their card instead of widening the page on phones. */
+.split > *, .grid > *, .stack > *, .lanes > *, .brief-layout > * { min-width: 0; }
+.table-wrap { max-width: 100%; }
+
+/* ==========================================================================
+   Design refinements (frontend-atlas review): accessible contrast, type polish,
+   instrument-panel numerics, touch-safe hovers, header and focus behaviour.
+   ========================================================================== */
+:root { --accent-ink: #0F7E7C; --accent-ink-hover: #0D6E6C; --text-3: #646B78; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --accent-ink: #2BC0BD; --accent-ink-hover: #4FD1CE; --text-3: #8CA0A2; } }
+:root[data-theme='dark'] { --accent-ink: #2BC0BD; --accent-ink-hover: #4FD1CE; --text-3: #8CA0A2; }
+
+/* Small text and filled buttons use the deeper "ink" teal (WCAG AA 4.5:1);
+   the brand teal stays for large type, numerals, icons, bars and rules. */
+a { color: var(--accent-ink); }
+.btn-primary, .ask-bar button { background: var(--accent-ink); border-color: var(--accent-ink); }
+.btn-primary:hover:not(:disabled), .ask-bar button:hover:not(:disabled) { background: var(--accent-ink-hover); border-color: var(--accent-ink-hover); }
+.stats-band { background: var(--accent-ink); }
+.btn:hover:not(:disabled):not(.btn-primary):not(.btn-danger):not(.btn-ghost) { color: var(--accent-ink); border-color: var(--accent-ink); }
+.nav-link:hover, .nav-link.active, .chip:hover, .chip.on, .tab.active { color: var(--accent-text); }
+.chapter-rail a[aria-current="true"], .chapter-list li a[aria-current="true"] .n, .pillar-n, .brief .ch-n { color: var(--accent-ink); }
+.ev-card .cite, .stage.running .icon { color: var(--accent-text); }
+
+/* Typography polish: no orphans, balanced headings. */
+h1, h2, h3, h4, .chapter-lede, .page-head p, .hero p { text-wrap: balance; }
+p, li, dd, .claim > span { text-wrap: pretty; }
+
+/* Instrument-panel numerics: figures line up and counters don't jitter. */
+.table .num, .metric .value, .stat .value, .stats-band .num, .bar-item .small, .kv dd, .cite, .mono,
+.tab .count, .nav-link .count, .chapter-num, .pillar-n, .ch-n { font-variant-numeric: tabular-nums; }
+
+/* Editorial accent rule instead of coloured left borders on cards. */
+.card-accent, .stat { border-left-width: 1px !important; border-left-color: var(--border) !important; }
+.card-accent::before, .stat::before { content: ''; display: block; width: 28px; height: 3px; border-radius: 2px; background: var(--accent); margin-bottom: 12px; }
+.card-accent.ok::before { background: var(--success-line); }
+.card-accent.warn::before { background: var(--warning-line); }
+.card-accent.danger::before { background: var(--error-line); }
+.card-accent.info::before { background: var(--info-line); }
+.card:not(.card-pad).card-accent::before { margin: 18px 18px -2px; }
+.stat::before { width: 22px; margin-bottom: 10px; }
+
+/* Anchors and focused elements never land under the sticky top bar. */
+html { scroll-padding-top: 84px; }
+
+/* Top bar: a soft shadow plate fades in once the page scrolls (static blur; only opacity moves). */
+.navbar { box-shadow: none; }
+.navbar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; pointer-events: none;
+  background: linear-gradient(rgba(16, 24, 40, 0.08), transparent); opacity: 0.7; }
+@supports (animation-timeline: scroll()) {
+  @keyframes nav-plate { from { opacity: 0; } to { opacity: 1; } }
+  .navbar::after { animation: nav-plate linear both; animation-timeline: scroll(root block); animation-range: 0px 80px; }
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .navbar::after { background: linear-gradient(rgba(0, 0, 0, 0.35), transparent); } }
+:root[data-theme='dark'] .navbar::after { background: linear-gradient(rgba(0, 0, 0, 0.35), transparent); }
+
+/* Touch: no sticky hover lifts; presses give feedback instead; no double-tap delay. */
+.btn, .chip, .tab, .cite, .ev-card, .metric, .nav-link { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (hover: none), (pointer: coarse) {
+  .ev-card:hover, .metric:hover, a.card:hover, button.card:hover, .feature:hover, .chip:hover, .cite:hover,
+  .btn-primary:hover, .pillar:hover .icon { transform: none !important; }
+  .pillar:hover::before { transform: scaleX(0); }
+}
+
+/* Higher contrast and forced colours (Windows High Contrast). */
+@media (prefers-contrast: more) {
+  :root { --text-3: #4B5563; --border: #C3C9D2; --border-strong: #9AA3AF; }
+  .muted { color: var(--text-2); }
+}
+@media (forced-colors: active) {
+  .tab-indicator, .chapter-list .indicator { display: none; }
+  .tab.active, .chapter-list li a[aria-current="true"], .chapter-rail a[aria-current="true"], .nav-link.active { outline: 2px solid Highlight; outline-offset: -2px; }
+  .badge, .chip, .cite { border: 1px solid CanvasText; }
+  .card-accent::before, .stat::before, .chapter-rule, .reading-progress span { background: CanvasText; }
+}
+
+/* ==========================================================================
+   Readability pass (Stageshow craft rules): UI text 12.5px and up with at least
+   1.45 leading, sentence case, prose that is quiet but not faint, one big number
+   per tile, measured line lengths, and nothing said twice.
+   ========================================================================== */
+.small { font-size: 13.5px; line-height: 1.55; }
+.tiny { font-size: 12.5px; line-height: 1.5; }
+p.muted, .ev-card .tiny.muted, .alert .tiny.muted, .empty p { color: var(--text-2); }
+
+/* Sentence case everywhere: hierarchy comes from size and one weight step, not shouting. */
+h4, .chapter-kicker, .chapter-list h4, .search-results .group, .mobile-panel .group { text-transform: none; letter-spacing: 0; }
+h4 { font-size: 13.5px; font-weight: 650; color: var(--text-2); }
+.chapter-kicker { font-size: 14px; font-weight: 650; }
+.search-results .group, .mobile-panel .group { font-size: 12.5px; }
+
+/* Readable line lengths for prose. */
+.page-head p, .assessment-why, .prose, .lib-passage, .ev-card .finding { max-width: 78ch; }
+.assessment-why { font-size: 14px; line-height: 1.6; color: var(--text-2); margin: 10px 0 0; }
+.brief-top { align-items: start; }
+
+/* Cleaned-up label text. */
+.prose p { margin: 0; }
+.prose ul { margin: 8px 0 0; padding-left: 18px; }
+.prose li + li { margin-top: 4px; }
+.alert .prose { margin-top: 2px; line-height: 1.55; }
+.alert a, .alert-link { color: var(--accent-text); }
+.alert-link { display: inline-block; margin-top: 8px; font-weight: 600; }
+.lib-passage { margin-top: 4px; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Small identifiers and counts stay legible. */
+.cite { font-size: 11.5px; height: 20px; line-height: 20px; padding: 0 6px; }
+.tab .count, .nav-link .count { font-size: 12px; }
+.avatar { background: var(--accent-ink); }
+
+/* Figure tiles: label, then one big number, then a quiet qualifier; values line up across a row. */
+.metric { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
+.metric .spread { align-items: flex-start; gap: 10px; }
+.metric .label { font-size: 13px; line-height: 1.45; color: var(--text-2); min-height: 2.9em; }
+.metric .value { margin-top: 0; font-size: 22px; line-height: 1.2; }
+.metric.suppressed .value { font-size: 15px; }
+.metric .value-sub { font-size: 12.5px; line-height: 1.45; color: var(--text-3); }
+
+/* Investigation rows: reference and scope on one quiet line, badges beside it. */
+.inv-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
+.meta-line { display: inline-flex; flex-wrap: wrap; font-size: 12.5px; line-height: 1.5; color: var(--text-3); }
+.meta-line > span + span::before { content: '·'; margin: 0 7px; color: var(--text-3); }
+
+/* Rows that hold controls centre their cells so names, menus and buttons share a line. */
+.table:has(select) td { vertical-align: middle; }
+.claim .tagline { font-size: 12.5px; line-height: 1.5; }
+.mono .badge { font-family: var(--font); }
+p.small, p.tiny { max-width: 82ch; }

@@ -1,0 +1,241 @@
+/* ==========================================================================
+   PharmacoRAG motion system — see MOTION.md for the full choreography.
+   Principles: reading drives motion · one focal movement at a time ·
+   structure before detail · short distances, confident timing ·
+   nothing loops · clinical figures never animate.
+   Only transform / opacity (and a few tiny background sweeps) are animated.
+   ========================================================================== */
+:root {
+  --m-ease-enter: cubic-bezier(0.25, 1, 0.5, 1);
+  --m-ease-chapter: cubic-bezier(0.65, 0, 0.35, 1);
+  --m-ease-exit: cubic-bezier(0.5, 0, 0.75, 0);
+  --m-press: 120ms;
+  --m-ui: 220ms;
+  --m-panel: 360ms;
+  --m-reveal: 640ms;
+  --m-chapter: 900ms;
+  --m-stagger: 60ms;
+  --m-rise: 14px;
+}
+
+/* ─── Reveal on entering the viewport (shared observer, runs once) ───────────
+   Content is only hidden once html.motion-ready is set by the observer, so it
+   is always visible if scripts fail or reduced motion is preferred. Animations
+   use fill-mode "backwards" so hover transforms work normally afterwards.      */
+@keyframes m-rise { from { opacity: 0; transform: translate3d(0, var(--m-rise), 0); } }
+@keyframes m-fade { from { opacity: 0; } }
+
+html.motion-ready [data-reveal]:not([data-reveal="split"]):not(.is-in) { opacity: 0; }
+html.motion-ready [data-reveal-stagger]:not(.is-in) > * { opacity: 0; }
+[data-reveal].is-in:not([data-reveal="split"]):not([data-reveal="fade"]) {
+  animation: m-rise var(--m-reveal) var(--m-ease-enter) backwards;
+  animation-delay: calc(var(--i, 0) * var(--m-stagger) + var(--d, 0ms));
+}
+[data-reveal="fade"].is-in { animation: m-fade var(--m-reveal) var(--m-ease-enter) backwards; animation-delay: var(--d, 0ms); }
+[data-reveal-stagger].is-in > * {
+  animation: m-rise var(--m-reveal) var(--m-ease-enter) backwards;
+  animation-delay: calc(min(var(--i, 0), 7) * var(--m-stagger) + var(--stagger-offset, 0ms));
+}
+
+/* ─── Line-by-line heading reveal (RevealHeading) ─────────────────────────── */
+@keyframes m-line { from { transform: translate3d(0, 108%, 0); } }
+.split-heading .sw { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.split-heading .sw > span { display: inline-block; }
+html.motion-ready .split-heading:not(.is-in) .sw > span { transform: translate3d(0, 108%, 0); }
+.split-heading.is-in .sw > span {
+  animation: m-line 760ms var(--m-ease-enter) backwards;
+  animation-delay: calc(var(--line, 0) * 90ms + var(--d, 0ms));
+}
+
+/* ─── Reading progress (under the top bar) ────────────────────────────────── */
+.reading-progress { position: fixed; top: 64px; left: 0; right: 0; height: 2px; z-index: 29; pointer-events: none; }
+.reading-progress span { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+.reading-progress.is-hidden { display: none; }
+@supports (animation-timeline: scroll()) {
+  @keyframes m-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .reading-progress span { animation: m-progress linear both; animation-timeline: scroll(root block); }
+}
+
+/* ─── Scene backdrop: crossfading SVG scenes + moving teal wash ───────────── */
+.scene-backdrop { position: fixed; inset: 64px 0 0 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background:
+    radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 38%),
+    radial-gradient(circle at 4% 96%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 42%); }
+.scene-layer { position: absolute; inset: -40px 0; background: center / cover no-repeat; opacity: var(--scene-opacity); will-change: opacity; }
+@keyframes m-scene-in { from { opacity: 0; transform: scale(1.015); } }
+@keyframes m-scene-out { to { opacity: 0; } }
+.scene-layer.is-entering { animation: m-scene-in var(--m-chapter) var(--m-ease-chapter) backwards; }
+.scene-layer.is-leaving { animation: m-scene-out var(--m-chapter) var(--m-ease-chapter) forwards; }
+.scene-wash { position: absolute; width: 70vmax; height: 70vmax; left: 0; top: 0; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 11%, transparent), transparent 62%);
+  transform: translate3d(var(--wx, 55vw), var(--wy, -30vmax), 0); transition: transform 1600ms var(--m-ease-chapter); }
+@supports (animation-timeline: scroll()) {
+  @keyframes m-parallax { to { transform: translate3d(0, -36px, 0); } }
+  .scene-layers { position: absolute; inset: 0; animation: m-parallax linear both; animation-timeline: scroll(root block); }
+}
+@supports not (animation-timeline: scroll()) { .scene-layers { position: absolute; inset: 0; } }
+
+/* ─── Editorial chapters (Home) ───────────────────────────────────────────── */
+.chapter { position: relative; scroll-margin-top: 4px; }
+.chapter-band { padding-top: 72px; padding-bottom: 24px; }
+.chapter-head { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; align-items: end; margin-bottom: 28px; position: relative; }
+.chapter-num { font-family: var(--display); font-weight: 700; font-size: clamp(44px, 6vw, 72px); line-height: 0.9; color: var(--accent); letter-spacing: -0.02em; grid-row: span 2; }
+.chapter-kicker { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--text-3); }
+.chapter-rule { display: inline-block; width: 48px; height: 2px; background: var(--accent); transform-origin: 0 50%; }
+.chapter-head h2 { font-size: clamp(24px, 3vw, 34px); font-weight: 700; line-height: 1.15; }
+.chapter-lede { color: var(--text-2); max-width: 680px; margin-top: 8px; grid-column: 2; }
+.chapter-watermark { position: absolute; right: 0; top: -36px; font-family: var(--display); font-weight: 700; font-size: clamp(120px, 18vw, 240px); line-height: 1;
+  color: var(--accent); opacity: 0.05; pointer-events: none; user-select: none; z-index: -1; }
+@supports (animation-timeline: view()) {
+  @keyframes m-num { from { opacity: 0; transform: translate3d(0, 40%, 0); } }
+  @keyframes m-rule { from { transform: scaleX(0); } }
+  @keyframes m-watermark { from { transform: translate3d(0, 50px, 0); } to { transform: translate3d(0, -50px, 0); } }
+  .chapter-num { animation: m-num linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+  .chapter-rule { animation: m-rule linear both; animation-timeline: view(); animation-range: entry 10% cover 35%; }
+  .chapter-watermark { animation: m-watermark linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+}
+@supports not (animation-timeline: view()) {
+  .chapter-num, .chapter-rule { transition: opacity var(--m-reveal) var(--m-ease-enter), transform var(--m-reveal) var(--m-ease-enter); }
+  html.motion-ready .chapter-head:not(.is-in) .chapter-num { opacity: 0; transform: translate3d(0, 40%, 0); }
+  html.motion-ready .chapter-head:not(.is-in) .chapter-rule { transform: scaleX(0); }
+}
+
+/* Numbered pillars (Method chapter) */
+.pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--border); }
+.pillar { padding: 26px 22px 30px 0; border-right: 1px solid var(--border); position: relative; }
+.pillar + .pillar { padding-left: 22px; }
+.pillar:last-child { border-right: 0; }
+.pillar-n { font-family: var(--display); font-weight: 600; font-size: 14px; color: var(--accent-ink); letter-spacing: 0.06em; }
+.pillar h3 { font-family: var(--display); font-size: 19px; margin: 10px 0 8px; }
+.pillar .icon { width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; margin-top: 14px; transition: transform var(--m-ui) var(--m-ease-enter); }
+.pillar:hover .icon { transform: translate3d(0, -3px, 0); }
+.pillar::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; transition: transform 500ms var(--m-ease-chapter); }
+.pillar + .pillar::before { left: 0; }
+.pillar:hover::before, .pillars.is-in .pillar.is-current::before { transform: scaleX(1); }
+@media (max-width: 980px) {
+  .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pillar { border-right: 0; padding-left: 0 !important; border-bottom: 1px solid var(--border); }
+  .chapter-watermark { display: none; }
+}
+@media (max-width: 560px) { .pillars { grid-template-columns: 1fr; } .chapter-band { padding-top: 48px; } .chapter-head { gap: 4px 14px; } }
+
+/* ─── Chapter index: compact rail (Home) and list (brief) ─────────────────── */
+.chapter-rail { position: fixed; left: 16px; top: 50%; transform: translateY(-50%); z-index: 20; display: flex; flex-direction: column; gap: 2px; padding: 6px 4px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-sm); }
+.chapter-rail a { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 999px; color: var(--text-3); font: 600 12px/1 var(--display); text-decoration: none; }
+.chapter-rail a .tick { width: 18px; height: 2px; background: currentColor; border-radius: 2px; transform-origin: 0 50%; transform: scaleX(0.55); transition: transform var(--m-ui) var(--m-ease-enter), background var(--m-ui); }
+.chapter-rail a .label { position: absolute; left: calc(100% + 8px); top: 50%; margin-top: -12px; pointer-events: none; opacity: 0; transform: translate3d(-6px, 0, 0); transition: opacity var(--m-ui), transform var(--m-ui) var(--m-ease-enter); white-space: nowrap; font-family: var(--font); font-weight: 600; color: var(--text-2);
+  background: color-mix(in srgb, var(--surface) 92%, transparent); padding: 4px 8px; border-radius: 6px; box-shadow: var(--shadow-sm); }
+.chapter-rail a:hover .label, .chapter-rail a:focus-visible .label { opacity: 1; transform: none; }
+.chapter-rail a[aria-current="true"] { color: var(--accent-ink); }
+.chapter-rail a[aria-current="true"] .tick { transform: scaleX(1); }
+@media (max-width: 1420px) { .chapter-rail { display: none; } }
+
+.chapter-list { position: sticky; top: 92px; align-self: start; }
+.chapter-list h4 { margin: 0 0 10px 12px; }
+.chapter-list-body { position: relative; }
+.chapter-list ol { list-style: none; margin: 0; padding: 0; }
+.chapter-list li a { display: grid; grid-template-columns: 26px 1fr; gap: 6px; padding: 7px 10px 7px 12px; border-radius: 8px; color: var(--text-2); font-size: 13.5px; line-height: 1.35; position: relative; z-index: 1; transition: color var(--m-ui); }
+.chapter-list li a:hover { color: var(--text); text-decoration: none; }
+.chapter-list li a .n { font: 600 12px/1.5 var(--display); color: var(--text-3); }
+.chapter-list li a[aria-current="true"] { color: var(--accent-text); font-weight: 600; }
+.chapter-list li a[aria-current="true"] .n { color: var(--accent-ink); }
+.chapter-list .indicator { position: absolute; left: 0; right: 0; top: 0; height: var(--h, 32px); border-radius: 8px; background: var(--accent-soft);
+  border-left: 3px solid var(--accent); transform: translate3d(0, var(--y, 0), 0); transition: transform 320ms var(--m-ease-chapter), height 320ms var(--m-ease-chapter); }
+.brief-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 1100px) { .brief-layout { grid-template-columns: 1fr; } .brief-layout > .chapter-list { display: none; } }
+.brief section { scroll-margin-top: 12px; }
+.brief .ch-n { font: 600 13px/1 var(--display); color: var(--accent-ink); letter-spacing: 0.06em; margin-right: 2px; }
+
+/* ─── Tabs: sliding indicator ─────────────────────────────────────────────── */
+.tabs { position: relative; }
+.tab { position: relative; z-index: 1; }
+.tabs.has-indicator .tab.active { background: transparent; box-shadow: none; }
+.tab-indicator { position: absolute; left: 0; top: 0; border-radius: var(--radius); background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); z-index: 0; pointer-events: none; }
+.tabs.is-animated .tab-indicator { transition: transform 300ms var(--m-ease-chapter), width 300ms var(--m-ease-chapter), height 300ms var(--m-ease-chapter); }
+
+/* ─── Drawers, modals, menus, toasts ──────────────────────────────────────── */
+@keyframes m-drawer-in { from { opacity: 0; transform: translate3d(28px, 0, 0); } }
+@keyframes m-drawer-out { to { opacity: 0; transform: translate3d(28px, 0, 0); } }
+@keyframes m-modal-in { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.98); } }
+@keyframes m-modal-out { to { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.985); } }
+@keyframes m-overlay-in { from { opacity: 0; } }
+@keyframes m-overlay-out { to { opacity: 0; } }
+@keyframes m-menu-in { from { opacity: 0; transform: translate3d(0, -4px, 0); } }
+@keyframes m-toast-in { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
+.drawer { animation: m-drawer-in var(--m-panel) var(--m-ease-enter); }
+.drawer.is-closing { animation: m-drawer-out 200ms var(--m-ease-exit) forwards; }
+.drawer-content { animation: m-fade 280ms var(--m-ease-enter) backwards; }
+.drawer-content > :not(.stack), .drawer-content > .stack > * { animation: m-rise 480ms var(--m-ease-enter) backwards; }
+.drawer-content > .stack > *:nth-child(2) { animation-delay: 50ms; }
+.drawer-content > .stack > *:nth-child(3) { animation-delay: 100ms; }
+.drawer-content > .stack > *:nth-child(n + 4) { animation-delay: 140ms; }
+.overlay { animation: m-overlay-in 220ms ease-out; }
+.overlay .modal { animation: m-modal-in var(--m-panel) var(--m-ease-enter); }
+.overlay.is-closing { animation: m-overlay-out 200ms var(--m-ease-exit) forwards; }
+.overlay.is-closing .modal { animation: m-modal-out 200ms var(--m-ease-exit) forwards; }
+.palette { animation: m-overlay-in 180ms ease-out; }
+.palette-box { animation: m-modal-in 280ms var(--m-ease-enter); }
+.menu { animation: m-menu-in 160ms var(--m-ease-enter); transform-origin: top right; }
+.toast { animation: m-toast-in var(--m-ui) var(--m-ease-enter); }
+
+/* Highlighted source passages sweep in after the drawer opens */
+@keyframes m-mark { from { background-size: 0% 100%; } }
+.drawer mark { background: linear-gradient(color-mix(in srgb, #f5c84c 45%, transparent), color-mix(in srgb, #f5c84c 45%, transparent)) no-repeat 0 0 / 100% 100%;
+  animation: m-mark 520ms var(--m-ease-enter) 260ms backwards; }
+
+/* ─── Refined hover & press ───────────────────────────────────────────────── */
+.ev-card, .metric, a.card, button.card, .feature {
+  transition: transform var(--m-ui) var(--m-ease-enter), box-shadow var(--m-ui) var(--m-ease-enter), border-color var(--m-ui);
+}
+.ev-card:hover, .metric:hover, a.card:hover, button.card:hover, .feature:hover { transform: translate3d(0, -2px, 0); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.ev-card:active, .metric:active, a.card:active, button.card:active { transform: none; transition-duration: var(--m-press); }
+.btn:active:not(:disabled) { transform: scale(0.97); transition-duration: var(--m-press); }
+.cite { transition: transform var(--m-press) var(--m-ease-enter), filter var(--m-press); }
+.cite:hover { transform: translate3d(0, -1px, 0); }
+/* Link underline grows from the left */
+.content a:not([class]), .card-head a:not([class]), .app-foot a, .drawer-body a:not([class]), .inv-meta a {
+  text-decoration: none; background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0% 1px; transition: background-size var(--m-ui) var(--m-ease-enter);
+}
+.content a:not([class]):hover, .card-head a:not([class]):hover, .app-foot a:hover, .drawer-body a:not([class]):hover, .inv-meta a:hover { background-size: 100% 1px; text-decoration: none; }
+.nav-link { position: relative; }
+.ask-bar button svg { transition: transform var(--m-ui) var(--m-ease-enter); }
+.ask-bar button:hover:not(:disabled) svg { transform: translate3d(2px, 0, 0); }
+.chip { transition: transform var(--m-press) var(--m-ease-enter), border-color var(--m-ui), color var(--m-ui), background var(--m-ui); }
+.chip:hover { transform: translate3d(0, -1px, 0); }
+
+/* ─── Progressive data reveals (Cases & patterns) ─────────────────────────── */
+@keyframes m-bar { from { transform: scaleX(0); } }
+.bar-fill { transform-origin: 0 50%; }
+html.motion-ready .bar-list[data-reveal]:not(.is-in) .bar-fill { transform: scaleX(0); }
+.bar-list.is-in .bar-fill { animation: m-bar 820ms var(--m-ease-enter) backwards; animation-delay: calc(min(var(--i, 0), 12) * 45ms + 120ms); }
+.chart-slot { min-height: var(--slot-h, 260px); }
+
+/* ─── Live investigation progress ─────────────────────────────────────────── */
+@keyframes m-check { from { opacity: 0; transform: scale(0.6); } }
+@keyframes m-fill { from { transform: scaleY(0); } }
+.stage.done .icon svg, .stage.partial .icon svg { animation: m-check 300ms var(--m-ease-enter) backwards; }
+.stage.done:not(:last-child)::before, .stage.partial:not(:last-child)::before {
+  content: ''; position: absolute; left: 13px; top: 34px; bottom: -6px; width: 2px; background: var(--accent); z-index: 1;
+  transform-origin: 50% 0; animation: m-fill 420ms var(--m-ease-chapter) 120ms backwards;
+}
+.stage .detail { animation: m-fade 300ms ease-out backwards; }
+
+/* ─── Home hero: underline under the accent words ─────────────────────────── */
+.hero h1 em { position: relative; }
+.hero h1 .accent-underline { position: absolute; left: 0; right: 0; bottom: 0.02em; height: 3px; border-radius: 2px; background: var(--accent); transform-origin: 0 50%; opacity: 0.85; }
+html.motion-ready .hero h1:not(.is-in) .accent-underline { transform: scaleX(0); }
+.hero h1.is-in .accent-underline { animation: m-bar 560ms var(--m-ease-enter) 700ms backwards; }
+
+/* ─── Reduced motion: everything still, instantly visible ─────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+  .chapter-num, .chapter-rule, .chapter-watermark, .scene-layers, .reading-progress span { animation: none !important; }
+  .chapter-watermark { transform: none !important; }
+  .chapter-rule { transform: none !important; }
+  .scene-wash { transition: none !important; }
+}
+@media print {
+  [data-reveal], [data-reveal-stagger] > *, .split-heading .sw > span, .bar-fill { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .scene-backdrop, .reading-progress, .chapter-rail, .chapter-list { display: none !important; }
+}

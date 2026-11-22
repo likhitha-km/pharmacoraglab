@@ -86,7 +86,9 @@ export function maskPersonalInfo(text) {
 
 // ─── Text helpers ───────────────────────────────────────────────────────────
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-export const titleCase = (s) => String(s || '').toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
+const MINOR_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'into', 'of', 'on', 'or', 'the', 'to', 'with', 'without']);
+/** Title case for reaction and medicine names, keeping short joining words lower case ("Drug Reaction with Eosinophilia and Systemic Symptoms"). */
+export const titleCase = (s) => String(s || '').toLowerCase().replace(/[a-z][a-z']*/g, (w, i) => (i > 0 && MINOR_WORDS.has(w) ? w : w[0].toUpperCase() + w.slice(1)));
 export const uniq = (arr) => [...new Set(arr.filter(Boolean))];
 export function slugify(s) {
   return String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'org';

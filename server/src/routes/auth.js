@@ -156,6 +156,11 @@ r.get('/sessions', requireAuth, async (req, res) => {
   res.json(rows.map((s) => ({ ...s, current: s.id === req.ctx.sessionId })));
 });
 
+r.delete('/sessions', requireAuth, async (req, res) => {
+  const rows = await many('UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND id<>$2 AND revoked_at IS NULL RETURNING id', [req.ctx.user.id, req.ctx.sessionId]);
+  res.json({ ok: true, signedOut: rows.length });
+});
+
 r.delete('/sessions/:id', requireAuth, async (req, res) => {
   await q('UPDATE sessions SET revoked_at=now() WHERE id=$1 AND user_id=$2', [req.params.id, req.ctx.user.id]);
   res.json({ ok: true });

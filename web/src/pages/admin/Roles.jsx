@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Check, Minus, Pencil, Trash2 } from 'lucide-react';
 import { api } from '../../api.js';
 import { useLoad, Card, Loading, Badge, Button, Modal, Field, useAction } from '../../components/ui.jsx';
+import RevealHeading from '../../components/motion/RevealHeading.jsx';
 
 const GROUPS = [
   ['Investigations', ['investigation.create', 'investigation.edit', 'investigation.view_all', 'investigation.assign', 'investigation.archive', 'watch.manage', 'comment.create']],
@@ -40,8 +41,8 @@ export default function Roles() {
   if (loading && !data) return <div className="content"><Loading /></div>;
   const roles = data.roles;
   return (
-    <div className="content wide">
-      <div className="page-head"><div><h1>Roles & access</h1><p>What each role can do. PharmacoRAG checks permission for every action — hiding a button is never the only protection.</p></div>
+    <div className="content">
+      <div className="page-head"><div><RevealHeading as="h1" text="Roles & access" /><p data-reveal="fade" style={{ '--d': '220ms' }}>What each role can do. PharmacoRAG checks permission for every action — hiding a button is never the only protection.</p></div>
         <Button variant="primary" icon={Plus} onClick={() => setEdit('new')}>Custom role</Button></div>
       <Card pad={false}>
         <div className="table-wrap"><table className="table">

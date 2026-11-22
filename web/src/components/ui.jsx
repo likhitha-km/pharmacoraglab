@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X, AlertTriangle, Info, CheckCircle2, AlertOctagon, Inbox } from 'lucide-react';
 import { api } from '../api.js';
 
@@ -62,10 +62,10 @@ export function Badge({ tone, children, title }) {
   return <span className={`badge ${tone || ''}`} title={title}>{children}</span>;
 }
 
-export function Card({ title, actions, children, pad = true, className = '' }) {
+export function Card({ title, icon: Icon, actions, children, pad = true, className = '' }) {
   return (
     <section className={`card ${className}`}>
-      {(title || actions) && <div className="card-head"><h3>{title}</h3><div className="row">{actions}</div></div>}
+      {(title || actions) && <div className="card-head"><h3>{Icon && <span className="card-icon" aria-hidden="true"><Icon size={16} strokeWidth={2.2} /></span>}{title}</h3><div className="row">{actions}</div></div>}
       <div className={pad ? 'card-body' : ''}>{children}</div>
     </section>
   );
@@ -82,10 +82,21 @@ export function Alert({ tone = 'info', title, children, action }) {
   );
 }
 
-export function Empty({ icon: Icon = Inbox, title, children, action }) {
+const ART = `${import.meta.env.BASE_URL}img/art/`;
+
+/** An illustration (generated locally with an open image model) in a rounded cream frame. Decorative. */
+export function Art({ name, eager = false, className = '' }) {
   return (
-    <div className="empty">
-      <Icon size={36} />
+    <figure className={`art${className ? ` ${className}` : ''}`} aria-hidden="true">
+      <img src={`${ART}${name}.svg`} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    </figure>
+  );
+}
+
+export function Empty({ icon: Icon = Inbox, title, children, action, art }) {
+  return (
+    <div className={`empty${art ? ' empty-art' : ''}`}>
+      {art ? <Art name={art} /> : <Icon size={36} />}
       {title && <h3>{title}</h3>}
       {children && <div className="small" style={{ maxWidth: 460, margin: '0 auto' }}>{children}</div>}
       {action && <div style={{ marginTop: 14 }}>{action}</div>}
@@ -105,18 +116,32 @@ export function ErrorState({ error, onRetry }) {
   return <Alert tone="danger" title="This could not be loaded" action={onRetry && <Button size="sm" onClick={onRetry}>Try again</Button>}>{error?.message}</Alert>;
 }
 
+/** Close with a short exit animation (skipped for reduced motion). */
+function useAnimatedClose(onClose, ms = 190) {
+  const [closing, setClosing] = useState(false);
+  const latest = useRef(onClose);
+  latest.current = onClose;
+  const close = useCallback(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { latest.current?.(); return; }
+    setClosing(true);
+    setTimeout(() => latest.current?.(), ms);
+  }, [ms]);
+  return [closing, close];
+}
+
 export function Modal({ title, onClose, children, footer, size }) {
   const ref = useRef(null);
+  const [closing, close] = useAnimatedClose(onClose);
+  useEffect(() => { ref.current?.querySelector('input, textarea, select, button')?.focus(); }, []);
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
-    ref.current?.querySelector('input, textarea, select, button')?.focus();
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [close]);
   return (
-    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
+    <div className={`overlay ${closing ? 'is-closing' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div className={`modal ${size || ''}`} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
-        <div className="modal-head"><h2>{title}</h2><Button variant="ghost" icon={X} onClick={onClose} aria-label="Close" /></div>
+        <div className="modal-head"><h2>{title}</h2><Button variant="ghost" icon={X} onClick={close} aria-label="Close" /></div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
@@ -125,18 +150,21 @@ export function Modal({ title, onClose, children, footer, size }) {
 }
 
 export function Drawer({ title, subtitle, onClose, children, actions }) {
+  const [closing, close] = useAnimatedClose(onClose, 180);
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [close]);
+  const contentKey = typeof title === 'string' ? title : '';
   return (
-    <aside className="drawer" role="dialog" aria-label={typeof title === 'string' ? title : 'Details'}>
-      <div className="drawer-head">
-        <div style={{ minWidth: 0 }}>{subtitle && <div className="small muted" style={{ marginBottom: 4 }}>{subtitle}</div>}<h2 style={{ fontSize: 16 }}>{title}</h2></div>
-        <div className="row">{actions}<Button variant="ghost" icon={X} onClick={onClose} aria-label="Close" /></div>
+    <aside className={`drawer ${closing ? 'is-closing' : ''}`} role="dialog" aria-label={typeof title === 'string' ? title : 'Details'}>
+      <div className="drawer-head" key={`h-${contentKey}`}>
+        <div style={{ minWidth: 0 }} className="drawer-title">{subtitle && <div className="small muted" style={{ marginBottom: 4 }}>{subtitle}</div>}<h2 style={{ fontSize: 16 }}>{title}</h2></div>
+        <div className="row">{actions}<Button variant="ghost" icon={X} onClick={close} aria-label="Close" /></div>
       </div>
-      <div className="drawer-body">{children}</div>
+      {/* Re-keyed per source so switching sources replays the content entrance. */}
+      <div className="drawer-body"><div className="drawer-content" key={contentKey}>{children}</div></div>
     </aside>
   );
 }
@@ -170,8 +198,26 @@ export function Field({ label, hint, children, error }) {
 }
 
 export function Tabs({ tabs, value, onChange }) {
+  const ref = useRef(null);
+  const [ind, setInd] = useState(null);
+  const [animated, setAnimated] = useState(false);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return undefined;
+    const measure = () => {
+      const el = box.querySelector('.tab.active');
+      if (!el) { setInd(null); return; }
+      setInd({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    const t = requestAnimationFrame(() => setAnimated(true));
+    return () => { ro.disconnect(); cancelAnimationFrame(t); };
+  }, [value, tabs.length]);
   return (
-    <div className="tabs" role="tablist">
+    <div className={`tabs ${ind ? 'has-indicator' : ''} ${animated ? 'is-animated' : ''}`} role="tablist" ref={ref}>
+      {ind && <span className="tab-indicator" aria-hidden="true" style={{ width: ind.w, height: ind.h, transform: `translate3d(${ind.x}px, ${ind.y}px, 0)` }} />}
       {tabs.map((t) => (
         <button key={t.key} role="tab" aria-selected={value === t.key} className={`tab ${value === t.key ? 'active' : ''}`} onClick={() => onChange(t.key)}>
           {t.icon && <t.icon size={15} />}{t.label}{t.count != null && <span className="count">{t.count}</span>}

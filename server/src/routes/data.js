@@ -20,7 +20,8 @@ export const FIELDS = {
   caseId: { label: 'Case number', words: ['case id', 'case number', 'case no', 'report id', 'icsr', 'safety report', 'ae number', 'reference', 'case ref'] },
   drug: { label: 'Medicine', required: true, words: ['suspect drug', 'drug name', 'drug', 'medicine', 'product', 'medicinal product', 'generic', 'brand'] },
   reaction: { label: 'Reaction', required: true, words: ['reaction', 'adverse event', 'event', 'adr', 'preferred term', 'meddra', 'side effect', 'pt'] },
-  eventDate: { label: 'Reaction start date', words: ['onset', 'event date', 'reaction date', 'start date'] },
+  drugStartDate: { label: 'Medicine start date', words: ['drug start', 'medicine start', 'therapy start', 'treatment start', 'first dose', 'start of treatment', 'start of therapy'] },
+  eventDate: { label: 'Reaction start date', words: ['onset', 'event date', 'reaction date', 'reaction start', 'event start'] },
   reportDate: { label: 'Report date', words: ['report date', 'receipt', 'received', 'date reported', 'initial'] },
   age: { label: 'Age (years)', words: ['age'] },
   sex: { label: 'Sex', words: ['sex', 'gender'] },
@@ -142,6 +143,9 @@ r.post('/datasets', requirePerm('data.upload'), async (req, res) => {
     if (age != null && (!Number.isFinite(age) || age > 120)) flags.push('Age looks wrong');
     const eventDate = parseDate(get(row, 'eventDate'));
     const reportDate = parseDate(get(row, 'reportDate'));
+    const drugStart = parseDate(get(row, 'drugStartDate'));
+    if (get(row, 'drugStartDate') && !drugStart) flags.push('Medicine start date could not be read');
+    if (drugStart && eventDate && drugStart > eventDate) flags.push('Medicine started after the reaction');
     if (get(row, 'eventDate') && !eventDate) flags.push('Reaction date could not be read');
     if (get(row, 'reportDate') && !reportDate) flags.push('Report date could not be read');
     if (eventDate && reportDate && eventDate > reportDate) flags.push('Reaction date is after report date');
@@ -156,11 +160,11 @@ r.post('/datasets', requirePerm('data.upload'), async (req, res) => {
     if (duplicateOf) { duplicates++; flags.push('Possible duplicate'); }
     let narrative = get(row, 'narrative');
     if (narrative) { const m = maskPersonalInfo(narrative); if (m.found.length) masked++; narrative = m.text; }
-    const rec = await one(`INSERT INTO case_records (org_id, dataset_id, case_key, drug, drug_norm, reaction, reaction_norm, event_date, report_date, age, sex, serious, outcome, country, narrative_enc, flags, duplicate_of)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,
+    const rec = await one(`INSERT INTO case_records (org_id, dataset_id, case_key, drug, drug_norm, reaction, reaction_norm, event_date, report_date, age, sex, serious, outcome, country, narrative_enc, flags, duplicate_of, drug_start_date)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`,
     [req.ctx.orgId, ds.id, caseKey, drug.slice(0, 200), drugNorm.slice(0, 200), reaction.slice(0, 300), reactionNorm.slice(0, 300), eventDate, reportDate,
       Number.isFinite(age) && age <= 120 ? age : null, sex, parseSerious(get(row, 'serious')), get(row, 'outcome').slice(0, 120) || null, get(row, 'country').slice(0, 80) || null,
-      narrative ? encrypt(narrative) : null, JSON.stringify(flags), duplicateOf]);
+      narrative ? encrypt(narrative) : null, JSON.stringify(flags), duplicateOf, drugStart]);
     if (!duplicateOf) seen.set(dupKey, rec.id);
     accepted++;
   }

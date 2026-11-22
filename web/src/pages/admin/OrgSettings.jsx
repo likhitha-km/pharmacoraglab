@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { Archive, Download, EyeOff, IdCard, RefreshCw } from 'lucide-react';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { useLoad, Card, Loading, Button, Field, useAction } from '../../components/ui.jsx';
+import RevealHeading from '../../components/motion/RevealHeading.jsx';
 
 export default function OrgSettings() {
   const { refresh } = useAuth();
@@ -17,9 +19,9 @@ export default function OrgSettings() {
   }, 'Settings saved');
   return (
     <div className="content" style={{ maxWidth: 820 }}>
-      <div className="page-head"><div><h1>Organisation settings</h1><p>Changes are recorded in the activity log.</p></div><Button variant="primary" busy={busy} onClick={save}>Save changes</Button></div>
-      <div className="stack" style={{ gap: 16 }}>
-        <Card title="Profile">
+      <div className="page-head"><div><RevealHeading as="h1" text="Organisation settings" /><p data-reveal="fade" style={{ '--d': '220ms' }}>Changes are recorded in the activity log.</p></div><Button variant="primary" busy={busy} onClick={save}>Save changes</Button></div>
+      <div className="stack stack-lg">
+        <Card icon={IdCard} title="Profile">
           <div className="grid grid-2">
             <Field label="Name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
             <Field label="Type"><input className="input" value={f.industry} onChange={(e) => setF({ ...f, industry: e.target.value })} /></Field>
@@ -27,22 +29,22 @@ export default function OrgSettings() {
             <Field label="Region"><input className="input" value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })} /></Field>
           </div>
         </Card>
-        <Card title="Downloads">
+        <Card icon={Download} title="Downloads">
           <Field label="Who may download briefs and records" hint="Downloads are always recorded with a fingerprint of the file.">
             <select className="select" value={f.exportPolicy} onChange={(e) => setF({ ...f, exportPolicy: e.target.value })}>
-              <option value="permitted">Anyone whose role allows downloads</option><option value="approved_only">Only after a brief has been approved</option><option value="disabled">Nobody</option>
+              <option value="permitted">Anyone their role allows</option><option value="approved_only">Only after approval</option><option value="disabled">Nobody</option>
             </select>
           </Field>
         </Card>
-        <Card title="Data retention">
+        <Card icon={Archive} title="Data retention">
           <Field label="Delete archived case datasets and old notifications after (days)" hint="0 keeps everything. Investigations, briefs and the activity log are always kept.">
             <input className="input" type="number" min="0" max="3650" value={f.retentionDays} onChange={(e) => setF({ ...f, retentionDays: e.target.value })} style={{ maxWidth: 160 }} />
           </Field>
         </Card>
-        <Card title="Automatic re-checks">
+        <Card icon={RefreshCw} title="Automatic re-checks">
           <Field label="Default interval for watched questions (days)"><input className="input" type="number" min="1" max="90" value={f.watchDefaultDays} onChange={(e) => setF({ ...f, watchDefaultDays: e.target.value })} style={{ maxWidth: 160 }} /></Field>
         </Card>
-        <Card title="Privacy">
+        <Card icon={EyeOff} title="Privacy">
           <ul className="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.8 }}>
             <li>Personal details (names, phone numbers, ID numbers, emails) are hidden automatically in questions, uploads and comments.</li>
             <li>Case numbers are replaced by private codes; case descriptions are stored encrypted, and every viewing is logged.</li>

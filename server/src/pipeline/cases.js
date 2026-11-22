@@ -96,7 +96,7 @@ export async function gatherCases(plan, { orgId, onProgress = () => {} } = {}) {
     const params = [orgId, JSON.stringify(ings.map((i) => i.toLowerCase()))];
     let where = `r.org_id = $1 AND d.status = 'active' AND r.duplicate_of IS NULL AND $2::jsonb ? r.drug_norm`;
     if (terms.length) { params.push(JSON.stringify(terms)); where += ` AND $3::jsonb ? r.reaction_norm`; }
-    const rows = await many(`SELECT r.serious, r.outcome, r.sex, r.age, r.country, r.event_date, r.report_date, d.name AS dataset
+    const rows = await many(`SELECT r.serious, r.outcome, r.sex, r.age, r.country, r.event_date, r.report_date, r.drug_start_date, d.name AS dataset
       FROM case_records r JOIN case_datasets d ON d.id = r.dataset_id WHERE ${where}`, params);
     if (rows.length) {
       out.org = {
@@ -108,6 +108,7 @@ export async function gatherCases(plan, { orgId, onProgress = () => {} } = {}) {
           const y = (r.report_date || r.event_date) ? new Date(r.report_date || r.event_date).getFullYear() : 'Unknown';
           m[y] = (m[y] || 0) + 1; return m;
         }, {})).map(([year, count]) => ({ year, count })),
+        onset: timeToOnset(rows),
       };
       out.coverage.push({ source: 'Your organisation’s case data', status: 'searched', detail: `${rows.length} matching cases in ${out.org.datasets.length} dataset(s)` });
     } else {
@@ -115,4 +116,32 @@ export async function gatherCases(plan, { orgId, onProgress = () => {} } = {}) {
     }
   }
   return out;
+}
+
+
+/**
+ * Time from starting the medicine to the reaction, from cases that record both dates.
+ * Only real dates are used; cases without both are counted as "not recorded".
+ */
+export const ONSET_BANDS = [
+  ['Same day or next day', 0, 1], ['2 to 7 days', 2, 7], ['8 to 30 days', 8, 30], ['1 to 3 months', 31, 90], ['3 to 12 months', 91, 365], ['Over a year', 366, Infinity],
+];
+export function timeToOnset(rows) {
+  const day = 86400000;
+  const days = [];
+  let invalid = 0;
+  for (const r of rows) {
+    if (!r.drug_start_date || !r.event_date) continue;
+    const d = Math.round((new Date(r.event_date) - new Date(r.drug_start_date)) / day);
+    if (d < 0) { invalid++; continue; }
+    days.push(d);
+  }
+  days.sort((a, b) => a - b);
+  const mid = days.length / 2;
+  const median = days.length ? (days.length % 2 ? days[Math.floor(mid)] : Math.round((days[mid - 1] + days[mid]) / 2)) : null;
+  return {
+    withDates: days.length, notRecorded: rows.length - days.length - invalid, invalid, medianDays: median,
+    quartiles: days.length >= 4 ? [days[Math.floor(days.length * 0.25)], days[Math.floor(days.length * 0.75)]] : null,
+    bands: ONSET_BANDS.map(([label, lo, hi]) => ({ label, count: days.filter((d) => d >= lo && d <= hi).length })),
+  };
 }

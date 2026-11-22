@@ -14,6 +14,7 @@ import orgRoutes from './routes/org.js';
 import investigationRoutes from './routes/investigations.js';
 import dataRoutes from './routes/data.js';
 import workspaceRoutes, { platform } from './routes/workspace.js';
+import assistantRoutes from './routes/assistant.js';
 import { recoverInterruptedRuns } from './pipeline/orchestrator.js';
 import { warmEmbeddings } from './services/embeddings.js';
 import { refreshModels } from './services/llm.js';
@@ -49,6 +50,7 @@ export function buildApp() {
   app.use('/api/investigations', investigationRoutes);
   app.use('/api/data', dataRoutes);
   app.use('/api/platform', platform);
+  app.use('/api/assistant', assistantRoutes);
   app.use('/api', workspaceRoutes);
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'Not found.', 'not_found')));
 

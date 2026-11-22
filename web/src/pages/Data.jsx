@@ -3,6 +3,7 @@ import { Upload, FileSpreadsheet, FileText, Archive, Eye } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useLoad, Card, Empty, Loading, Badge, Button, Modal, Field, Alert, Tabs, Drawer, Confirm, useAction, fmtDate } from '../components/ui.jsx';
+import RevealHeading from '../components/motion/RevealHeading.jsx';
 
 function DatasetUpload({ onClose, onDone }) {
   const [step, setStep] = useState(1);
@@ -142,11 +143,11 @@ export default function DataPage() {
   return (
     <div className="content">
       <div className="page-head">
-        <div><h1>Your data</h1><p>Case datasets and documents private to your organisation. They are included automatically in matching investigations.</p></div>
+        <div><RevealHeading as="h1" text="Your data" /><p data-reveal="fade" style={{ '--d': '220ms' }}>Case datasets and documents private to your organisation. They are included automatically in matching investigations.</p></div>
         {can('data.upload') && <div className="row"><Button icon={FileText} onClick={() => setModal('doc')}>Add document</Button><Button variant="primary" icon={Upload} onClick={() => setModal('cases')}>Upload case data</Button></div>}
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'cases', label: 'Case datasets', count: ds.data?.filter((d) => d.status === 'active').length }, { key: 'docs', label: 'Documents', count: docs.data?.length }]} />
-      {tab === 'cases' && (ds.loading && !ds.data ? <Loading /> : !ds.data?.length ? <Card><Empty icon={FileSpreadsheet} title="No case data yet">Upload a spreadsheet exported from your safety system to analyse your own cases alongside public data.</Empty></Card> : (
+      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'cases', label: 'Case datasets', count: ds.data?.length }, { key: 'docs', label: 'Documents', count: docs.data?.length }]} />
+      {tab === 'cases' && (ds.loading && !ds.data ? <Loading /> : !ds.data?.length ? <Card><Empty icon={FileSpreadsheet} title="No case data yet" art="empty-data">Upload a spreadsheet exported from your safety system to analyse your own cases alongside public data.</Empty></Card> : (
         <Card pad={false}><div className="table-wrap"><table className="table">
           <thead><tr><th>Dataset</th><th className="num">Cases</th><th>Quality</th><th>Status</th><th>Uploaded</th><th></th></tr></thead>
           <tbody>{ds.data.map((d) => (

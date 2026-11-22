@@ -1,12 +1,19 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import Logo from './Logo.jsx';
 import {
-  Shield, LayoutDashboard, FolderSearch, PlusCircle, ClipboardCheck, Library, Eye, Database, Settings, Users, ShieldCheck,
+  LayoutDashboard, FolderSearch, PlusCircle, ClipboardCheck, Library, Eye, Database, Settings, Users, ShieldCheck,
   Bell, Search, Menu, X, Moon, Sun, LogOut, ChevronDown, Building2, Activity, ScrollText, Globe2, UserCog, BookOpen, Pill,
 } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 import { api } from '../api.js';
 import { Dropdown, Avatar, timeAgo } from './ui.jsx';
+import SceneBackdrop from './motion/SceneBackdrop.jsx';
+import ReadingProgress from './motion/ReadingProgress.jsx';
+import Assistant from './Assistant.jsx';
+
+/** Lets a page (e.g. Home chapters) choose the background scene while it is shown. */
+export const SceneContext = React.createContext(() => {});
 
 function useTheme() {
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem('prag-theme') || ''; } catch { return ''; } });
@@ -21,8 +28,7 @@ function useTheme() {
 export function Brand() {
   return (
     <Link to="/" className="navbar-brand" aria-label="PharmacoRAG home">
-      <span className="navbar-logo"><Shield size={20} strokeWidth={2.5} /></span>
-      <span className="navbar-brand-name">Pharmaco<span>RAG</span></span>
+      <Logo height={40} />
     </Link>
   );
 }
@@ -31,9 +37,10 @@ export function Brand() {
 function SearchPalette({ onClose }) {
   const [q, setQ] = useState('');
   const [res, setRes] = useState(null);
+  const [history, setHistory] = useState([]);
   const nav = useNavigate();
   const box = useRef(null);
-  useEffect(() => { box.current?.focus(); }, []);
+  useEffect(() => { box.current?.focus(); api.get('/search/history').then(setHistory).catch(() => {}); }, []);
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', k);
@@ -44,7 +51,10 @@ function SearchPalette({ onClose }) {
     const t = setTimeout(() => api.get(`/search?q=${encodeURIComponent(q)}`).then(setRes).catch(() => {}), 200);
     return () => clearTimeout(t);
   }, [q]);
-  const go = (to) => { onClose(); nav(to); };
+  const go = (to) => {
+    if (q.trim().length > 1) api.post('/search/history', { query: q.trim() }).catch(() => {});
+    onClose(); nav(to);
+  };
   const link = (to, children, key) => <a key={key} href={to} onClick={(e) => { e.preventDefault(); go(to); }}>{children}</a>;
   const total = res ? res.investigations.length + res.evidence.length + res.documents.length : 0;
   return (
@@ -57,6 +67,10 @@ function SearchPalette({ onClose }) {
         </div>
         <div className="search-results">
           {!res && <div className="small muted" style={{ padding: 10 }}>Type at least two letters. Press <span className="kbd">Enter</span> to open a medicine profile.</div>}
+          {!res && q.trim().length < 2 && history.length > 0 && <>
+            <div className="group spread"><span>Recent searches</span><button className="link-btn" onClick={() => api.del('/search/history').then(() => setHistory([]))}>Clear</button></div>
+            {history.map((h) => <a key={h.query} href="#" onClick={(e) => { e.preventDefault(); setQ(h.query); box.current?.focus(); }}>{h.query}</a>)}
+          </>}
           {res?.investigations.length > 0 && <div className="group">Investigations</div>}
           {res?.investigations.map((i) => link(`/investigations/${i.id}`, <><b>{i.ref}</b> · {i.title}<div className="tiny muted">{i.scope}</div></>, i.id))}
           {res?.evidence.length > 0 && <div className="group">Evidence in investigations</div>}
@@ -154,7 +168,7 @@ export default function Layout() {
     { to: '/watchlist', icon: Eye, label: 'Watchlist' },
   ];
   // Fit the top bar to any screen width or zoom: step down until nothing overflows.
-  // 0 full · 1 hide name · 2 icon-only "New" · 3 icon-only dropdown labels · 4 menu button
+  // 0 full · 1 hide name · 2 icon-only "New" · 3 icon-only dropdown labels · 4 menu button · 5 logo without wordmark
   const barRef = useRef(null);
   const [fit, setFit] = useState(0);
   useLayoutEffect(() => {
@@ -164,7 +178,7 @@ export default function Layout() {
     const measure = () => {
       level = 0;
       setFitSync(0);
-      while (level < 4 && el.scrollWidth > el.clientWidth + 1) { level += 1; setFitSync(level); }
+      while (level < 5 && el.scrollWidth > el.clientWidth + 1) { level += 1; setFitSync(level); }
       setFit(level);
     };
     const setFitSync = (l) => { el.dataset.fit = String(l); };
@@ -174,6 +188,7 @@ export default function Layout() {
     document.fonts?.ready?.then(measure);
     return () => ro.disconnect();
   }, [orgItems.length, queue, user?.name]);
+  const [sceneOverride, setSceneOverride] = useState(null);
   const p = loc.pathname;
   const scene = /^\/(admin|platform|account|sources|notifications)/.test(p) ? 'shield'
     : /^\/(library|medicines|data)/.test(p) ? 'library'
@@ -230,7 +245,11 @@ export default function Layout() {
           </nav>
         )}
       </header>
-      <div className={`main scene-${scene}`}><Outlet /></div>
+      <ReadingProgress />
+      <div className={`main scene-${scene}`}>
+        <SceneBackdrop scene={sceneOverride || scene} />
+        <SceneContext.Provider value={setSceneOverride}><Outlet /></SceneContext.Provider>
+      </div>
       <footer className="app-foot">
         <div className="inner">
           <span>PharmacoRAG · Evidence from FDA adverse event reports, US product labels, PubMed, Europe PMC, CDSCO/PvPI actions and your organisation’s data.</span>
@@ -238,6 +257,7 @@ export default function Layout() {
         </div>
       </footer>
       {search && <SearchPalette onClose={() => setSearch(false)} />}
+      <Assistant />
     </div>
   );
 }

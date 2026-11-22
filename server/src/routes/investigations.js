@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import crypto from 'node:crypto';
+import multer from 'multer';
 import { z } from 'zod';
 import { q, one, many } from '../db/index.js';
 import { parse, badRequest, notFound, forbidden, conflict, maskPersonalInfo } from '../lib/util.js';
@@ -11,6 +13,7 @@ import { startRun, cancelRun, bus, STEPS } from '../pipeline/orchestrator.js';
 import { softenWording } from '../pipeline/verification.js';
 import { newUsage } from '../services/llm.js';
 import { exportInvestigation } from '../reports/export.js';
+import { runFollowUp } from '../agents/followUp.js';
 
 const r = Router();
 r.use(requireOrg);
@@ -209,7 +212,7 @@ r.post('/:id/runs/:runId/cancel', async (req, res) => {
 
 r.get('/:id/runs', async (req, res) => {
   const { inv } = await loadInvestigation(req.ctx, req.params.id);
-  res.json(await many(`SELECT r.id, r.run_number, r.trigger, r.status, r.plan_version, r.plan->>'summary' AS scope, r.started_at, r.finished_at, r.diff, r.coverage, r.fingerprint, u.name AS started_by
+  res.json(await many(`SELECT r.id, r.run_number, r.trigger, r.status, r.plan_version, r.plan->>'summary' AS scope, r.started_at, r.finished_at, r.diff, r.coverage, r.fingerprint, r.steps, r.agents, u.name AS started_by
     FROM runs r LEFT JOIN users u ON u.id=r.started_by WHERE r.investigation_id=$1 ORDER BY r.run_number DESC`, [inv.id]));
 });
 
@@ -522,6 +525,89 @@ r.patch('/:id/comments/:cid', async (req, res) => {
 });
 
 // ─── Activity & export ──────────────────────────────────────────────────────
+// ─── Follow-up questions (answered by the follow-up agent) ───────────────────
+r.get('/:id/followups', async (req, res) => {
+  const { inv } = await loadInvestigation(req.ctx, req.params.id);
+  res.json(await many(`SELECT f.id, f.question, f.status, f.steps, f.answer, f.sources, f.method, f.created_at, f.finished_at, u.name AS asked_by_name
+    FROM followups f JOIN users u ON u.id=f.asked_by WHERE f.investigation_id=$1 AND f.org_id=$2 ORDER BY f.created_at DESC LIMIT 20`, [inv.id, req.ctx.orgId]));
+});
+
+r.post('/:id/followups', async (req, res) => {
+  const { inv, access } = await loadInvestigation(req.ctx, req.params.id);
+  if (!(access.canRun || access.canEdit || access.canReview)) throw forbidden('Your role cannot ask follow-up questions on this investigation.');
+  const b = parse(z.object({ question: z.string().trim().min(5, 'Write the question in a few words.').max(400) }), req.body);
+  if (!inv.current_run_id) throw badRequest('Run the investigation first, so there is evidence to build on.');
+  const busy = await one(`SELECT id FROM followups WHERE investigation_id=$1 AND status='running' AND created_at > now() - interval '10 minutes'`, [inv.id]);
+  if (busy) throw conflict('A follow-up question is already being answered for this investigation. Please wait for it to finish.');
+  const run = await one('SELECT id, plan, analysis FROM runs WHERE id=$1', [inv.current_run_id]);
+  const evidence = await many(`SELECT ref, title, url, stance, passage, metadata FROM evidence_items WHERE run_id=$1 AND included ORDER BY ref`, [inv.current_run_id]);
+  const followUp = await one(`INSERT INTO followups (org_id, investigation_id, run_id, question, asked_by) VALUES ($1,$2,$3,$4,$5) RETURNING id, question, status, created_at`,
+    [req.ctx.orgId, inv.id, inv.current_run_id, b.question, req.ctx.user.id]);
+  await audit(req.ctx, 'investigation.followup_asked', { objectType: 'investigation', objectId: inv.id, summary: `${inv.ref}: follow-up question asked`, details: { followUpId: followUp.id, question: b.question } });
+  runFollowUp({ followUp, inv, run, evidence }).catch(async (e) => {
+    console.error('[follow-up] unexpected', e);
+    await q(`UPDATE followups SET status='failed', finished_at=now() WHERE id=$1`, [followUp.id]);
+  });
+  res.status(202).json(followUp);
+});
+
+// ─── Attachments: files kept with an investigation ───────────────────────────
+// Organisation- and investigation-scoped; types are checked by extension and always downloaded, never rendered.
+const ATTACH_TYPES = {
+  pdf: 'application/pdf', csv: 'text/csv', txt: 'text/plain', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  xls: 'application/vnd.ms-excel', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+};
+const attachUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
+const safeName = (n) => String(n || 'file').replace(/[^\w.\- ()]+/g, '_').slice(0, 120);
+
+r.get('/:id/attachments', async (req, res) => {
+  const { inv } = await loadInvestigation(req.ctx, req.params.id);
+  res.json(await many(`SELECT a.id, a.file_name, a.size_bytes, a.note, a.created_at, a.uploaded_by, u.name AS uploaded_by_name
+    FROM attachments a JOIN users u ON u.id=a.uploaded_by WHERE a.investigation_id=$1 AND a.org_id=$2 ORDER BY a.created_at DESC`, [inv.id, req.ctx.orgId]));
+});
+
+r.post('/:id/attachments', (req, res, next) => attachUpload.single('file')(req, res, (e) => {
+  if (e) return next(badRequest(e.code === 'LIMIT_FILE_SIZE' ? 'Files can be up to 10 MB.' : 'The file could not be read.'));
+  next();
+}), async (req, res) => {
+  const { inv, access } = await loadInvestigation(req.ctx, req.params.id);
+  if (!access.canComment) throw forbidden('You cannot add files to this investigation.');
+  if (!req.file) throw badRequest('Choose a file to attach.');
+  const ext = (req.file.originalname.split('.').pop() || '').toLowerCase();
+  if (!ATTACH_TYPES[ext]) throw badRequest('Attach a PDF, Word, Excel, CSV, text or image file.');
+  const note = String(req.body?.note || '').trim().slice(0, 300) || null;
+  const hash = crypto.createHash('sha256').update(req.file.buffer).digest('hex');
+  const row = await one(`INSERT INTO attachments (org_id, investigation_id, file_name, mime, size_bytes, content, content_hash, note, uploaded_by)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, file_name, size_bytes, created_at`,
+  [req.ctx.orgId, inv.id, safeName(req.file.originalname), ATTACH_TYPES[ext], req.file.size, req.file.buffer, hash, note, req.ctx.user.id]);
+  await audit(req.ctx, 'attachment.added', { objectType: 'investigation', objectId: inv.id, summary: `${inv.ref}: file "${row.file_name}" attached`, details: { attachmentId: row.id, sha256: hash, bytes: req.file.size } });
+  res.status(201).json(row);
+});
+
+r.get('/:id/attachments/:aid', async (req, res) => {
+  const { inv } = await loadInvestigation(req.ctx, req.params.id);
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.aid)) throw notFound('File not found.');
+  const a = await one('SELECT file_name, mime, content FROM attachments WHERE id=$1 AND investigation_id=$2 AND org_id=$3', [req.params.aid, inv.id, req.ctx.orgId]);
+  if (!a) throw notFound('File not found.');
+  await audit(req.ctx, 'attachment.downloaded', { objectType: 'investigation', objectId: inv.id, summary: `${inv.ref}: file "${a.file_name}" downloaded` });
+  res.setHeader('Content-Type', a.mime);
+  res.setHeader('Content-Disposition', `attachment; filename="${a.file_name.replace(/"/g, '')}"`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.send(Buffer.from(a.content));
+});
+
+r.delete('/:id/attachments/:aid', async (req, res) => {
+  const { inv, access } = await loadInvestigation(req.ctx, req.params.id);
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.aid)) throw notFound('File not found.');
+  const a = await one('SELECT id, file_name, uploaded_by FROM attachments WHERE id=$1 AND investigation_id=$2 AND org_id=$3', [req.params.aid, inv.id, req.ctx.orgId]);
+  if (!a) throw notFound('File not found.');
+  if (a.uploaded_by !== req.ctx.user.id && !access.canEdit) throw forbidden('Only the person who added this file, or someone who can edit the investigation, can remove it.');
+  await q('DELETE FROM attachments WHERE id=$1', [a.id]);
+  await audit(req.ctx, 'attachment.removed', { objectType: 'investigation', objectId: inv.id, summary: `${inv.ref}: file "${a.file_name}" removed` });
+  res.json({ ok: true });
+});
+
 r.get('/:id/activity', async (req, res) => {
   const { inv } = await loadInvestigation(req.ctx, req.params.id);
   res.json(await recentActivity(req.ctx.orgId, { objectType: 'investigation', objectId: inv.id, limit: 200 }));

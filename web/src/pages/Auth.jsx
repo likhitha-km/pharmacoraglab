@@ -1,27 +1,108 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Quote, Scale, History, Shield } from 'lucide-react';
+import Logo from '../components/Logo.jsx';
+import { Quote, Scale, History, ShieldCheck, UserCheck, AlertTriangle, ScrollText, BookOpen, Library, Landmark, Database, FileText, BadgeCheck, Sparkles, LogIn, Mail, Lock, KeyRound, Eye, EyeOff, ArrowRight, HelpCircle, Building2, UserRound } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 import { api } from '../api.js';
-import { Alert, Button, Field } from '../components/ui.jsx';
+import { Alert, Button, Field, Art } from '../components/ui.jsx';
+import '../auth.css';
+
+const POINTS = [
+  [Quote, 'Every statement traced', 'Click any sentence to see the exact passage or calculation behind it.'],
+  [Scale, 'Disagreement shown', 'Supporting and contradicting evidence, side by side.'],
+  [History, 'Re-run and audited', 'See exactly what changed since the last run.'],
+  [UserCheck, 'People decide', 'Findings are reviewed and signed off by your experts.'],
+];
+const SOURCES = [[AlertTriangle, 'FDA reports'], [ScrollText, 'US labels'], [BookOpen, 'PubMed'], [Library, 'Europe PMC'], [Landmark, 'CDSCO / PvPI'], [Database, 'Your data']];
+
+function Brand({ light }) {
+  return (
+    <Link to="/welcome" className={`au-brand${light ? ' is-light' : ''}`} aria-label="PharmacoRAG home">
+      <Logo height={44} />
+    </Link>
+  );
+}
+
+/* A drawn preview of a brief: statements with bold figures and source tags, the source
+   passage it points to, and the checking badge. Illustrative example content. */
+function Preview() {
+  return (
+    <div className="au-visual" aria-hidden="true">
+      <div className="au-brief">
+        <div className="au-brief-top">
+          <span className="au-chip"><FileText size={13} />Brief · example</span>
+          <span className="au-strength"><i /><i /><i /><i className="off" />Strong evidence</span>
+        </div>
+        <h3>Carbamazepine and severe skin reactions</h3>
+        <p>Associated with SJS/TEN across <b>4,442</b> reports, with a reporting odds ratio of <b>2.95</b>. <span className="au-cite m">M1</span><span className="au-cite m">M4</span></p>
+        <p>Carriers of HLA-B*15:02 show up to a <b>172-fold</b> higher risk. <span className="au-cite">E1</span><span className="au-cite on">E21</span></p>
+      </div>
+      <div className="au-source">
+        <span className="au-source-head"><BookOpen size={13} />E21 · Published study</span>
+        <p>“…carriers had a <mark>172-fold higher risk</mark> of SJS/TEN than non-carriers…”</p>
+      </div>
+      <div className="au-check"><BadgeCheck size={15} />Every figure checked</div>
+    </div>
+  );
+}
 
 function Side() {
   return (
-    <div className="auth-side">
-      <div className="row" style={{ gap: 12 }}>
-        <span className="navbar-logo" style={{ background: 'rgba(255,255,255,.18)' }}><Shield size={20} strokeWidth={2.5} /></span>
-        <span className="navbar-brand-name" style={{ color: '#fff' }}>Pharmaco<span style={{ color: '#CFF3F2' }}>RAG</span></span>
-      </div>
-      <div>
-        <h2>Drug safety answers you can defend.</h2>
-        <ul style={{ listStyle: 'none', padding: 0, marginTop: 24, maxWidth: 440 }}>
-          <li className="row" style={{ alignItems: 'flex-start' }}><Quote size={18} style={{ flex: 'none', marginTop: 3 }} /><span><b style={{ color: '#fff' }}>Every statement traced to its source.</b> Click any sentence to see the exact passage or calculation behind it.</span></li>
-          <li className="row" style={{ alignItems: 'flex-start' }}><Scale size={18} style={{ flex: 'none', marginTop: 3 }} /><span><b style={{ color: '#fff' }}>Disagreement shown, not hidden.</b> Supporting and contradicting evidence side by side.</span></li>
-          <li className="row" style={{ alignItems: 'flex-start' }}><History size={18} style={{ flex: 'none', marginTop: 3 }} /><span><b style={{ color: '#fff' }}>Every investigation can be re-run and audited.</b> See exactly what changed since last time.</span></li>
-          <li className="row" style={{ alignItems: 'flex-start' }}><CheckCircle2 size={18} style={{ flex: 'none', marginTop: 3 }} /><span><b style={{ color: '#fff' }}>People decide.</b> Findings are reviewed and signed off by your experts.</span></li>
+    <aside className="au-side">
+      <Brand />
+      <div className="au-side-body">
+        <span className="au-kicker"><Sparkles size={14} />Drug safety workspace</span>
+        <h2>Drug safety answers you can <span className="au-hl">defend.</span></h2>
+        <Preview />
+        <ul className="au-points">
+          {POINTS.map(([Icon, t, d]) => (
+            <li key={t}><span className="au-point-icon"><Icon size={17} /></span><div><b>{t}</b><span>{d}</span></div></li>
+          ))}
         </ul>
       </div>
-      <div style={{ fontSize: 12, color: '#9ec5ce' }}>Uses FDA adverse event reports, US product labels, PubMed, Europe PMC, India’s CDSCO/PvPI actions and your own data.</div>
+      <div className="au-sources">
+        <span>Evidence from</span>
+        <ul>{SOURCES.map(([Icon, t]) => <li key={t}><Icon size={13} />{t}</li>)}</ul>
+      </div>
+    </aside>
+  );
+}
+
+function Shell({ children, wide }) {
+  return (
+    <div className="au-wrap">
+      <Side />
+      <main className="au-main">
+        <div className="au-mobile-brand"><Brand /></div>
+        <div className={`au-card${wide ? ' is-wide' : ''}`}>{children}</div>
+        <p className="au-secure"><ShieldCheck size={14} />Two-step sign-in supported · Every change is logged</p>
+      </main>
+    </div>
+  );
+}
+
+function AuthInput({ icon: Icon, label, hint, type = 'text', ...p }) {
+  const [show, setShow] = useState(false);
+  const isPw = type === 'password';
+  return (
+    <div className="field au-field">
+      <label>{label}</label>
+      <div className="au-input">
+        {Icon && <Icon size={17} className="au-input-icon" aria-hidden="true" />}
+        <input className="input" type={isPw && show ? 'text' : type} {...p} />
+        {isPw && <button type="button" className="au-eye" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? <EyeOff size={17} /> : <Eye size={17} />}</button>}
+      </div>
+      {hint && <span className="hint">{hint}</span>}
+    </div>
+  );
+}
+
+function CardHead({ icon: Icon, title, sub }) {
+  return (
+    <div className="au-head">
+      <span className="au-head-icon"><Icon size={20} /></span>
+      <h1>{title}</h1>
+      {sub && <p>{sub}</p>}
     </div>
   );
 }
@@ -44,20 +125,21 @@ export function Login() {
     finally { setBusy(false); }
   };
   return (
-    <div className="auth-wrap"><Side />
-      <div className="auth-form">
-        <form className="card card-pad stack" onSubmit={submit} style={{ gap: 14 }}>
-          <div><h1>Sign in</h1><p className="muted" style={{ marginTop: 4 }}>Welcome back to your safety workspace.</p></div>
-          {err && <Alert tone="danger">{err}</Alert>}
-          <Field label="Work email"><input className="input" type="email" autoComplete="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-          <Field label="Password"><input className="input" type="password" autoComplete="current-password" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
-          {needCode && <Field label="6-digit code from your authenticator app"><input className="input" inputMode="numeric" autoComplete="one-time-code" autoFocus value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>}
-          <Button variant="primary" type="submit" busy={busy}>{needCode ? 'Verify and sign in' : 'Sign in'}</Button>
-          <p className="small muted">Forgot your password? Ask your organisation administrator for a reset link.</p>
-          {cfg.allowSignup && <p className="small">New to PharmacoRAG? <Link to="/signup">Create an organisation workspace</Link></p>}
-        </form>
-      </div>
-    </div>
+    <Shell>
+      <form className="au-form" onSubmit={submit}>
+        <CardHead icon={LogIn} title="Welcome back" sub="Sign in to your drug safety workspace." />
+        {err && <Alert tone="danger">{err}</Alert>}
+        <AuthInput icon={Mail} label="Work email" type="email" autoComplete="email" required placeholder="you@organisation.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+        <AuthInput icon={Lock} label="Password" type="password" autoComplete="current-password" required placeholder="Your password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+        {needCode && <AuthInput icon={KeyRound} label="6-digit code from your authenticator app" inputMode="numeric" autoComplete="one-time-code" autoFocus value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />}
+        <button type="submit" className="btn btn-primary au-submit" disabled={busy}>{busy ? <span className="spinner" /> : <>{needCode ? 'Verify and sign in' : 'Sign in'}<ArrowRight size={18} /></>}</button>
+        <p className="au-help"><HelpCircle size={15} />Forgot your password? Ask your organisation administrator for a reset link.</p>
+        {cfg.allowSignup && <>
+          <div className="au-or"><span>New to PharmacoRAG?</span></div>
+          <Link to="/signup" className="btn au-secondary"><Building2 size={17} />Create an organisation workspace</Link>
+        </>}
+      </form>
+    </Shell>
   );
 }
 
@@ -73,24 +155,22 @@ export function Signup() {
     try { await signup(f); nav('/'); } catch (ex) { setErr(ex.message); } finally { setBusy(false); }
   };
   return (
-    <div className="auth-wrap"><Side />
-      <div className="auth-form">
-        <form className="card card-pad stack" onSubmit={submit} style={{ gap: 12 }}>
-          <div><h1>Create your workspace</h1><p className="muted" style={{ marginTop: 4 }}>You will be the administrator and can invite your team next.</p></div>
-          {err && <Alert tone="danger">{err}</Alert>}
-          <Field label="Organisation name"><input className="input" required value={f.organisation} onChange={set('organisation')} placeholder="e.g. Sunrise Generics — Drug Safety" /></Field>
-          <div className="grid grid-2">
-            <Field label="Type of organisation"><select className="select" value={f.industry} onChange={set('industry')}><option value="">Choose…</option><option>Pharmaceutical company</option><option>Contract research / safety services</option><option>Hospital or medical college</option><option>Research institution</option><option>Regulator</option><option>Other</option></select></Field>
-            <Field label="Size"><select className="select" value={f.size} onChange={set('size')}><option value="">Choose…</option><option>1–10</option><option>11–50</option><option>51–250</option><option>250+</option></select></Field>
-          </div>
-          <Field label="Your name"><input className="input" required autoComplete="name" value={f.name} onChange={set('name')} /></Field>
-          <Field label="Work email"><input className="input" type="email" required autoComplete="email" value={f.email} onChange={set('email')} /></Field>
-          <Field label="Password" hint="At least 10 characters, with letters and numbers."><input className="input" type="password" required autoComplete="new-password" value={f.password} onChange={set('password')} /></Field>
-          <Button variant="primary" type="submit" busy={busy}>Create workspace</Button>
-          <p className="small">Already have an account? <Link to="/login">Sign in</Link></p>
-        </form>
-      </div>
-    </div>
+    <Shell wide>
+      <form className="au-form" onSubmit={submit}>
+        <CardHead icon={Building2} title="Create your workspace" sub="You will be the administrator and can invite your team next." />
+        {err && <Alert tone="danger">{err}</Alert>}
+        <AuthInput icon={Building2} label="Organisation name" required value={f.organisation} onChange={set('organisation')} placeholder="e.g. Sunrise Generics — Drug Safety" />
+        <div className="grid grid-2 au-grid">
+          <Field label="Type of organisation"><select className="select" value={f.industry} onChange={set('industry')}><option value="">Choose…</option><option>Pharmaceutical company</option><option>Contract research / safety services</option><option>Hospital or medical college</option><option>Research institution</option><option>Regulator</option><option>Other</option></select></Field>
+          <Field label="Size"><select className="select" value={f.size} onChange={set('size')}><option value="">Choose…</option><option>1–10</option><option>11–50</option><option>51–250</option><option>250+</option></select></Field>
+        </div>
+        <AuthInput icon={UserRound} label="Your name" required autoComplete="name" value={f.name} onChange={set('name')} />
+        <AuthInput icon={Mail} label="Work email" type="email" required autoComplete="email" value={f.email} onChange={set('email')} />
+        <AuthInput icon={Lock} label="Password" type="password" hint="At least 10 characters, with letters and numbers." required autoComplete="new-password" value={f.password} onChange={set('password')} />
+        <button type="submit" className="btn btn-primary au-submit" disabled={busy}>{busy ? <span className="spinner" /> : <>Create workspace<ArrowRight size={18} /></>}</button>
+        <p className="au-switch">Already have an account? <Link to="/login">Sign in</Link></p>
+      </form>
+    </Shell>
   );
 }
 
@@ -109,23 +189,18 @@ export function Invite() {
   };
   const reset = info?.purpose === 'reset';
   return (
-    <div className="auth-wrap"><Side />
-      <div className="auth-form">
-        <form className="card card-pad stack" onSubmit={submit} style={{ gap: 12 }}>
-          {!info && !err && <p className="muted">Checking your link…</p>}
-          {err && <Alert tone="danger">{err}</Alert>}
-          {info && <>
-            <div><h1>{reset ? 'Choose a new password' : `Join ${info.organisation}`}</h1>
-              <p className="muted" style={{ marginTop: 4 }}>{reset ? `For ${info.email}` : `You have been invited as ${info.role} (${info.email}).`}</p></div>
-            {!reset && !info.hasAccount && <Field label="Your name"><input className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>}
-            <Field label={reset ? 'New password' : info.hasAccount ? 'Your existing password' : 'Choose a password'} hint={info.hasAccount && !reset ? 'You already have an account; sign in to accept.' : 'At least 10 characters, with letters and numbers.'}>
-              <input className="input" type="password" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-            </Field>
-            <Button variant="primary" type="submit" busy={busy}>{reset ? 'Save password' : 'Accept invitation'}</Button>
-          </>}
-        </form>
-      </div>
-    </div>
+    <Shell>
+      <form className="au-form" onSubmit={submit}>
+        {!info && !err && <p className="muted">Checking your link…</p>}
+        {err && <Alert tone="danger">{err}</Alert>}
+        {info && <>
+          <CardHead icon={reset ? KeyRound : UserCheck} title={reset ? 'Choose a new password' : `Join ${info.organisation}`} sub={reset ? `For ${info.email}` : `You have been invited as ${info.role} (${info.email}).`} />
+          {!reset && !info.hasAccount && <AuthInput icon={UserRound} label="Your name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}
+          <AuthInput icon={Lock} type="password" required label={reset ? 'New password' : info.hasAccount ? 'Your existing password' : 'Choose a password'} hint={info.hasAccount && !reset ? 'You already have an account; sign in to accept.' : 'At least 10 characters, with letters and numbers.'} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+          <button type="submit" className="btn btn-primary au-submit" disabled={busy}>{busy ? <span className="spinner" /> : <>{reset ? 'Save password' : 'Accept invitation'}<ArrowRight size={18} /></>}</button>
+        </>}
+      </form>
+    </Shell>
   );
 }
 

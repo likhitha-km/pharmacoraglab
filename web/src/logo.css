@@ -1,0 +1,40 @@
+/* The logo: one of four images is shown (full or monogram × ink or cream lettering). */
+.logo { display: inline-flex; align-items: center; height: var(--logo-h, 40px); flex: none; line-height: 0; }
+.logo img { display: none; height: 100%; width: auto; }
+
+/* Full wordmark: ink by default, cream on an ink panel or in dark mode. */
+.logo .logo-full.logo-ink { display: block; }
+.logo[data-tone='cream'] .logo-full.logo-ink { display: none; }
+.logo[data-tone='cream'] .logo-full.logo-cream { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .logo[data-tone='auto'] .logo-full.logo-ink { display: none; }
+  :root:not([data-theme='light']) .logo[data-tone='auto'] .logo-full.logo-cream { display: block; }
+}
+:root[data-theme='dark'] .logo[data-tone='auto'] .logo-full.logo-ink { display: none; }
+:root[data-theme='dark'] .logo[data-tone='auto'] .logo-full.logo-cream { display: block; }
+
+/* Monogram only: asked for, or the app's top bar at its narrowest, or the landing bar on phones. */
+:is(.logo.is-compact, .navbar-inner[data-fit='5'] .logo) .logo-full { display: none !important; }
+:is(.logo.is-compact, .navbar-inner[data-fit='5'] .logo) .logo-mark.logo-ink { display: block; }
+:is(.logo.is-compact, .navbar-inner[data-fit='5'] .logo)[data-tone='cream'] .logo-mark.logo-ink { display: none; }
+:is(.logo.is-compact, .navbar-inner[data-fit='5'] .logo)[data-tone='cream'] .logo-mark.logo-cream { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) :is(.logo.is-compact, .navbar-inner[data-fit='5'] .logo)[data-tone='auto'] .logo-mark.logo-ink { display: none; }
+  :root:not([data-theme='light']) :is(.logo.is-compact, .navbar-inner[data-fit='5'] .logo)[data-tone='auto'] .logo-mark.logo-cream { display: block; }
+}
+:root[data-theme='dark'] :is(.logo.is-compact, .navbar-inner[data-fit='5'] .logo)[data-tone='auto'] .logo-mark.logo-ink { display: none; }
+:root[data-theme='dark'] :is(.logo.is-compact, .navbar-inner[data-fit='5'] .logo)[data-tone='auto'] .logo-mark.logo-cream { display: block; }
+
+@media (max-width: 600px) {
+  .landing-brand .logo .logo-full { display: none !important; }
+  .landing-brand .logo .logo-mark.logo-ink { display: block; }
+  .landing-brand .logo[data-tone='auto'] .logo-mark.logo-cream { display: none; }
+}
+@media (max-width: 600px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .landing-brand .logo .logo-mark.logo-ink { display: none; }
+  :root:not([data-theme='light']) .landing-brand .logo .logo-mark.logo-cream { display: block; }
+}
+@media (max-width: 600px) {
+  :root[data-theme='dark'] .landing-brand .logo .logo-mark.logo-ink { display: none; }
+  :root[data-theme='dark'] .landing-brand .logo .logo-mark.logo-cream { display: block; }
+}

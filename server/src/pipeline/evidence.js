@@ -94,7 +94,6 @@ async function collectArticles(plan, ctx, provider) {
 }
 
 async function literature(plan, ctx) {
-  const { drugNames, phrases } = searchTerms(plan);
   let got;
   try { got = await collectArticles(plan, ctx, 'pubmed'); } catch (e) {
     if (!(e instanceof SourceUnavailable)) throw e;
@@ -102,6 +101,16 @@ async function literature(plan, ctx) {
     got = await collectArticles(plan, ctx, 'europepmc');
   }
   const { seen, hitTotal, sourceName } = got;
+  const { items, excluded } = await screenLiterature(plan, ctx, seen, sourceName);
+  return { items, excluded, hitTotal, screened: seen.size, sourceName };
+}
+
+/**
+ * Screen fetched articles into evidence: must mention the medicine and the reaction, ranked by
+ * meaning and keywords, rated for study design. Shared by the literature search and the agents.
+ */
+export async function screenLiterature(plan, ctx, seen, sourceName, { maxItems = 16, keepChallenge = 5 } = {}) {
+  const { drugNames, phrases } = searchTerms(plan);
   const items = [];
   const excluded = [];
   const docIds = [];
@@ -122,7 +131,7 @@ async function literature(plan, ctx) {
     docIds.push(doc.id);
     docMeta.set(doc.id, { r, lanes, design, contentHash: doc.contentHash });
   }
-  if (!docIds.length) return { items, excluded, hitTotal, screened: seen.size, sourceName };
+  if (!docIds.length) return { items, excluded };
 
   // Rank passages across the fetched articles by meaning + keywords.
   const queryText = `${plan.question} ${drugNames.join(' ')} ${phrases.join(' ')}`;
@@ -158,18 +167,18 @@ async function literature(plan, ctx) {
           p?.via?.length === 2 ? 'closely matches the question in meaning and wording' : p?.via?.includes('meaning') ? 'matches the question in meaning' : null,
         ].filter(Boolean).join('; '),
         lane: meta.lanes.has('challenge') ? 'challenge' : 'support',
-        metadata: { journal: meta.r.journalInfo?.journal?.title || null, authors: meta.r.authorString || null, year: meta.r.pubYear, pmid: meta.r.pmid || null, citedBy: meta.r.citedByCount || 0, abstract: d.content },
+        metadata: { journal: meta.r.journalInfo?.journal?.title || null, authors: meta.r.authorString || null, year: meta.r.pubYear, pmid: meta.r.pmid || null, pmcid: meta.r.pmcid || null, citedBy: meta.r.citedByCount || 0, abstract: d.content },
       },
     });
   }
   scored.sort((a, b) => b.score - a.score);
   // Keep challenge-lane articles even if they rank lower, so disagreement is never filtered out.
-  const challenge = scored.filter((s) => s.item.lane === 'challenge').slice(0, 5);
+  const challenge = scored.filter((s) => s.item.lane === 'challenge').slice(0, keepChallenge);
   const rest = scored.filter((s) => !challenge.includes(s));
-  const chosen = [...challenge, ...rest].slice(0, 16);
+  const chosen = [...challenge, ...rest].slice(0, maxItems);
   for (const s of scored) if (!chosen.includes(s)) excluded.push({ sourceKind: 'literature', title: s.item.title, url: s.item.url, publishedAt: s.item.publishedAt, reason: 'Lower relevance than the articles selected (limit of 16 articles per run).' });
   for (const s of chosen) items.push(s.item);
-  return { items, excluded, hitTotal, screened: seen.size, sourceName };
+  return { items, excluded };
 }
 
 async function productLabel(plan, ctx) {

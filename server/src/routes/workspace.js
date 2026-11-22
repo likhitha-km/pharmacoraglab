@@ -69,7 +69,40 @@ r.get('/dashboard', async (req, res) => {
   const activity = await many(`SELECT a.summary, a.action, a.created_at, u.name AS actor FROM audit_events a LEFT JOIN users u ON u.id=a.actor_id
     WHERE a.org_id = $1::uuid AND a.object_type='investigation' AND a.object_id IN (SELECT i.id::text FROM investigations i WHERE ${visA})
     ORDER BY a.seq DESC LIMIT 10`, p5);
-  res.json({ counts, recent, attention, myReviews, drugs, activity });
+  // Reactions being investigated, and new investigations per week (last 8 weeks).
+  const p6 = [];
+  const reactions = await many(`SELECT lower(e->>'phrase') AS reaction, count(*)::int AS n FROM investigations i, jsonb_array_elements(COALESCE(i.plan->'events','[]'::jsonb)) e
+    WHERE ${visibleInvestigationsSql(req.ctx, p6)} AND i.status <> 'archived' AND COALESCE(e->>'phrase','') <> '' GROUP BY 1 ORDER BY n DESC, 1 LIMIT 8`, p6);
+  const p7 = [];
+  const weeks = await many(`SELECT to_char(date_trunc('week', i.created_at), 'YYYY-MM-DD') AS wk, count(*)::int AS opened,
+      count(*) FILTER (WHERE i.attention->>'level'='high')::int AS flagged
+    FROM investigations i WHERE ${visibleInvestigationsSql(req.ctx, p7)} AND i.created_at >= date_trunc('week', now()) - interval '7 weeks' GROUP BY 1`, p7);
+  const byWeek = new Map(weeks.map((w) => [w.wk, w]));
+  const trend = [];
+  const monday = new Date(); monday.setUTCHours(0, 0, 0, 0); monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  for (let i = 7; i >= 0; i--) {
+    const d = new Date(monday); d.setUTCDate(d.getUTCDate() - i * 7);
+    const key = d.toISOString().slice(0, 10);
+    trend.push({ week: key, opened: byWeek.get(key)?.opened || 0, flagged: byWeek.get(key)?.flagged || 0 });
+  }
+  res.json({ counts, recent, attention, myReviews, drugs, activity, reactions, trend });
+});
+
+// ─── Search history (per person, per organisation) ───
+r.get('/search/history', async (req, res) => {
+  res.json(await many(`SELECT query, max(created_at) AS last FROM search_history WHERE org_id=$1 AND user_id=$2 GROUP BY query ORDER BY last DESC LIMIT 8`,
+    [req.ctx.orgId, req.ctx.user.id]));
+});
+r.post('/search/history', async (req, res) => {
+  const b = parse(z.object({ query: z.string().trim().min(2).max(160) }), req.body);
+  await q('INSERT INTO search_history (org_id, user_id, query) VALUES ($1,$2,$3)', [req.ctx.orgId, req.ctx.user.id, b.query]);
+  await q(`DELETE FROM search_history WHERE org_id=$1 AND user_id=$2 AND id NOT IN (SELECT id FROM search_history WHERE org_id=$1 AND user_id=$2 ORDER BY created_at DESC LIMIT 50)`,
+    [req.ctx.orgId, req.ctx.user.id]);
+  res.json({ ok: true });
+});
+r.delete('/search/history', async (req, res) => {
+  await q('DELETE FROM search_history WHERE org_id=$1 AND user_id=$2', [req.ctx.orgId, req.ctx.user.id]);
+  res.json({ ok: true });
 });
 
 // ─── Global search ──────────────────────────────────────────────────────────

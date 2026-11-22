@@ -3,6 +3,7 @@ import { q, many } from '../db/index.js';
 import { config } from '../config.js';
 import { startRun } from '../pipeline/orchestrator.js';
 import { audit } from '../services/audit.js';
+import { notify } from '../services/notifications.js';
 import { upsertDocument } from '../services/library.js';
 import { INDIA_REGULATORY } from '../data/india_regulatory.js';
 
@@ -47,7 +48,40 @@ export async function seedPublicLibrary() {
   }
 }
 
+/**
+ * Daily reminders: investigations due within two days or overdue. The owner is reminded;
+ * for briefs waiting for review, the assigned reviewers are too. One reminder per person per day.
+ */
+export async function runReminders() {
+  const due = await many(`SELECT id, org_id, ref, title, status, owner_id, due_date, (due_date < current_date) AS overdue
+    FROM investigations WHERE due_date IS NOT NULL AND due_date <= current_date + 2 AND status NOT IN ('reviewed','archived')`);
+  let sent = 0;
+  for (const inv of due) {
+    const people = [inv.owner_id];
+    if (inv.status === 'pending_review') {
+      const reviewers = await many(`SELECT user_id FROM investigation_members WHERE investigation_id=$1 AND role='reviewer'`, [inv.id]);
+      people.push(...reviewers.map((r) => r.user_id));
+    }
+    const link = `/investigations/${inv.id}${inv.status === 'pending_review' ? '?tab=review' : ''}`;
+    const already = await many(`SELECT user_id FROM notifications WHERE kind='reminder' AND link=$1 AND created_at >= current_date`, [link]);
+    const skip = new Set(already.map((a) => a.user_id));
+    const targets = [...new Set(people)].filter((u) => !skip.has(u));
+    if (!targets.length) continue;
+    const when = new Date(inv.due_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    await notify(inv.org_id, targets, {
+      kind: 'reminder',
+      title: inv.overdue ? `${inv.ref} is overdue (was due ${when})` : `${inv.ref} is due ${when}`,
+      body: inv.status === 'pending_review' ? `Waiting for a review decision: ${inv.title}` : inv.title,
+      link,
+    });
+    sent += targets.length;
+  }
+  return sent;
+}
+
 export function startScheduler() {
   cron.schedule(config.watchCron, () => { runWatchChecks().catch((e) => console.error('[watch]', e.message)); });
   cron.schedule('40 3 * * *', () => { runRetention().catch((e) => console.error('[retention]', e.message)); });
+  cron.schedule('0 8 * * *', () => { runReminders().catch((e) => console.error('[reminders]', e.message)); });
+  setTimeout(() => runReminders().catch((e) => console.error('[reminders]', e.message)), 15000);
 }

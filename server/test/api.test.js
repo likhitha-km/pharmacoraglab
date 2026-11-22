@@ -85,3 +85,70 @@ test('the activity log detects tampering', async () => {
   const v = await verifyChain();
   assert.equal(v.intact, false);
 });
+
+// ─── Notification preferences, reminders, attachments, search history ──────
+import { notify } from '../src/services/notifications.js';
+import { runReminders } from '../src/jobs/scheduler.js';
+test('notification preferences switch off only the chosen kind', async () => {
+  const u = await one(`SELECT id, (SELECT org_id FROM memberships m WHERE m.user_id=users.id LIMIT 1) AS org FROM users WHERE email='a@example.com'`);
+  await q(`UPDATE users SET preferences = preferences || '{"notifications":{"comment":false}}'::jsonb WHERE id=$1`, [u.id]);
+  const before = (await one('SELECT count(*)::int AS n FROM notifications WHERE user_id=$1', [u.id])).n;
+  await notify(u.org, [u.id], { kind: 'comment', title: 'muted' });
+  await notify(u.org, [u.id], { kind: 'mention', title: 'still sent' });
+  const after = await q('SELECT title FROM notifications WHERE user_id=$1 ORDER BY created_at DESC', [u.id]);
+  const rows = after.rows || after;
+  assert.equal(rows.length - before, 1);
+  assert.equal(rows[0].title, 'still sent');
+});
+test('due-date reminders are sent once a day', async () => {
+  await q(`UPDATE investigations SET due_date = current_date WHERE id=$1`, [invId]);
+  assert.ok((await runReminders()) >= 1);
+  assert.equal(await runReminders(), 0);
+});
+test('files attached in one organisation cannot be read from another', async () => {
+  const fd = new FormData();
+  fd.append('file', new Blob(['confidential notes'], { type: 'text/plain' }), 'notes.txt');
+  const up = await fetch(`${base}/investigations/${invId}/attachments`, { method: 'POST', headers: { 'X-Requested-With': 'PharmacoRAG', Cookie: A.cookie }, body: fd });
+  assert.equal(up.status, 201);
+  const { id } = await up.json();
+  assert.equal((await call(A, 'GET', `/investigations/${invId}/attachments`)).body.length, 1);
+  const other = await fetch(`${base}/investigations/${invId}/attachments/${id}`, { headers: { 'X-Requested-With': 'PharmacoRAG', Cookie: B.cookie } });
+  assert.equal(other.status, 404);
+  const bad = new FormData();
+  bad.append('file', new Blob(['<script>'], { type: 'text/html' }), 'page.html');
+  assert.equal((await fetch(`${base}/investigations/${invId}/attachments`, { method: 'POST', headers: { 'X-Requested-With': 'PharmacoRAG', Cookie: A.cookie }, body: bad })).status, 400);
+});
+test('search history is private to each person', async () => {
+  await call(A, 'POST', '/search/history', { query: 'secret drug' });
+  assert.equal((await call(A, 'GET', '/search/history')).body[0].query, 'secret drug');
+  assert.equal((await call(B, 'GET', '/search/history')).body.length, 0);
+});
+import { checkEntry } from '../src/services/audit.js';
+test('activity entries with dates in their details verify, and still detect edits', async () => {
+  await audit(null, 'test.dated', { orgId: null, summary: 'dated details', details: { range: { from: new Date('2025-01-01T00:00:00Z'), to: new Date('2025-02-01T00:00:00Z') }, gone: undefined } });
+  const row = await one(`SELECT * FROM audit_events WHERE action='test.dated'`);
+  assert.equal(checkEntry(row, row.prev_hash), 'ok');
+  await q(`UPDATE audit_events SET details = jsonb_set(details, '{range,from}', '"2024-01-01T00:00:00.000Z"') WHERE seq=$1`, [row.seq]);
+  const edited = await one(`SELECT * FROM audit_events WHERE seq=$1`, [row.seq]);
+  assert.equal(checkEntry(edited, edited.prev_hash), false);
+});
+import { sha256, stableStringify } from '../src/lib/util.js';
+test('older case-upload entries still verify, and edits to them are caught', async () => {
+  const createdAt = new Date().toISOString();
+  const details = { fileName: 'x.csv', quality: { rows: 2, rejectedRows: undefined } };
+  const hash = sha256(stableStringify({ org: null, actor: null, action: 'data.dataset_uploaded', objectType: 'dataset', objectId: 'd1', summary: 'old upload', details, createdAt, prevHash: 'p' }));
+  const row = { org_id: null, actor_id: null, action: 'data.dataset_uploaded', object_type: 'dataset', object_id: 'd1', summary: 'old upload', details: JSON.parse(JSON.stringify(details)), created_at: createdAt, prev_hash: 'p', hash };
+  assert.equal(checkEntry(row, 'p'), 'older-format');
+  assert.equal(checkEntry({ ...row, details: { ...row.details, quality: { rows: 3 } } }, 'p'), false);
+  assert.equal(checkEntry({ ...row, action: 'investigation.created' }, 'p'), false);
+});
+test('follow-up questions respect roles and need a completed run', async () => {
+  const short = await call(A, 'POST', `/investigations/${invId}/followups`, { question: 'hi' });
+  assert.equal(short.status, 400);
+  const noRun = await call(A, 'POST', `/investigations/${invId}/followups`, { question: 'What about patients over 65?' });
+  assert.equal(noRun.status, 400);
+  assert.match(noRun.body.error, /Run the investigation first/);
+  const other = await call(B, 'POST', `/investigations/${invId}/followups`, { question: 'What about patients over 65?' });
+  assert.equal(other.status, 404);
+  assert.equal((await call(A, 'GET', `/investigations/${invId}/followups`)).body.length, 0);
+});

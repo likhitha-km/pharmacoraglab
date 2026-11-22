@@ -390,3 +390,54 @@ CREATE TABLE IF NOT EXISTS source_cache (
   fetched_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL
 );
+
+-- Medicine start date for organisation cases, so time-to-onset can be calculated from real dates.
+ALTER TABLE case_records ADD COLUMN IF NOT EXISTS drug_start_date date;
+
+-- Recent searches, per person and organisation.
+CREATE TABLE IF NOT EXISTS search_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  query text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS search_history_user ON search_history (org_id, user_id, created_at DESC);
+
+-- Files attached to an investigation (tenant- and investigation-scoped).
+CREATE TABLE IF NOT EXISTS attachments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
+  investigation_id uuid NOT NULL REFERENCES investigations(id) ON DELETE CASCADE,
+  file_name text NOT NULL,
+  mime text NOT NULL,
+  size_bytes int NOT NULL,
+  content bytea NOT NULL,
+  content_hash text NOT NULL,
+  note text,
+  uploaded_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS attachments_inv ON attachments (investigation_id, created_at DESC);
+
+-- What each agent planned and did in a run (searches are reused by automatic re-checks).
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS agents jsonb;
+
+-- Follow-up questions answered by the follow-up agent (kept separate from the reviewed brief).
+CREATE TABLE IF NOT EXISTS followups (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
+  investigation_id uuid NOT NULL REFERENCES investigations(id) ON DELETE CASCADE,
+  run_id uuid REFERENCES runs(id) ON DELETE SET NULL,
+  question text NOT NULL,
+  status text NOT NULL DEFAULT 'running',
+  steps jsonb NOT NULL DEFAULT '[]'::jsonb,
+  answer jsonb,
+  sources jsonb NOT NULL DEFAULT '{}'::jsonb,
+  method text,
+  usage jsonb,
+  asked_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  finished_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS followups_inv ON followups (investigation_id, created_at DESC);

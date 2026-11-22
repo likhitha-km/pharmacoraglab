@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import { Loading } from './components/ui.jsx';
+import { useRevealObserver } from './hooks/motion.js';
 import { Login, Signup, Invite, NoOrganisation } from './pages/Auth.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import NewInvestigation from './pages/NewInvestigation.jsx';
@@ -23,19 +24,23 @@ import ActivityLog from './pages/admin/ActivityLog.jsx';
 import OrgSettings from './pages/admin/OrgSettings.jsx';
 import Usage from './pages/admin/Usage.jsx';
 import Platform from './pages/admin/Platform.jsx';
+import Landing from './pages/Landing.jsx';
 
 function Gate({ children }) {
   const { loading, user, org } = useAuth();
   const loc = useLocation();
   if (loading) return <div className="content"><Loading /></div>;
+  if (!user && loc.pathname === '/') return <Landing />; // signed-out visitors to the front door see the landing page
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (!org && !user.isPlatformAdmin) return <NoOrganisation />;
   return children;
 }
 
 export default function App() {
+  useRevealObserver();
   return (
     <Routes>
+      <Route path="/welcome" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/invite/:token" element={<Invite />} />

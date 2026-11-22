@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Send, CheckCircle2, XCircle, RotateCcw, MessageSquare, AtSign, Check, Undo2 } from 'lucide-react';
+import { Send, CheckCircle2, XCircle, RotateCcw, MessageSquare, AtSign, Check, Undo2, Paperclip, Download, Trash2, Gavel, History } from 'lucide-react';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { Alert, Avatar, Badge, Button, Card, Field, useAction, useLoad, timeAgo, fmtDateTime } from '../../components/ui.jsx';
@@ -9,6 +9,48 @@ const ACTION_LABEL = {
   submitted: 'submitted for review', approved: 'approved', changes_requested: 'requested changes', returned: 'returned for more investigation',
   rejected: 'rejected', reopened: 'reopened', claim_confirmed: 'confirmed a statement', claim_marked_unverified: 'marked a statement as not verified',
 };
+
+const kb = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+
+/** Files kept with this investigation: source documents, assessments, correspondence. */
+function Attachments({ inv }) {
+  const { user } = useAuth();
+  const files = useLoad(`/investigations/${inv.id}/attachments`);
+  const [note, setNote] = useState('');
+  const [run, busy] = useAction();
+  const input = React.useRef(null);
+  const upload = (file) => run(async () => {
+    const fd = new FormData(); fd.append('file', file); if (note.trim()) fd.append('note', note.trim());
+    await api.upload(`/investigations/${inv.id}/attachments`, fd); setNote(''); if (input.current) input.current.value = ''; await files.reload();
+  }, 'File attached');
+  return (
+    <Card icon={Paperclip} title="Attachments">
+      {!files.data ? <p className="small muted">Loading…</p> : files.data.length === 0 ? <p className="small muted">No files yet. Attach source documents, assessments or correspondence so the team works from the same material.</p> : (
+        <ul className="attach-list">{files.data.map((f) => (
+          <li key={f.id}>
+            <div className="attach-main"><b className="truncate" title={f.file_name}>{f.file_name}</b>
+              <span className="tiny muted">{kb(f.size_bytes)} · {f.uploaded_by_name} · {timeAgo(f.created_at)}</span>
+              {f.note && <span className="small" style={{ color: 'var(--text-2)' }}>{f.note}</span>}</div>
+            <div className="row">
+              <Button size="sm" variant="ghost" icon={Download} aria-label={`Download ${f.file_name}`} onClick={() => run(() => api.download(`/investigations/${inv.id}/attachments/${f.id}`))} />
+              {(f.uploaded_by === user.id || inv.access.canEdit) && <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Remove ${f.file_name}`} busy={busy} onClick={() => run(async () => { await api.del(`/investigations/${inv.id}/attachments/${f.id}`); await files.reload(); }, 'File removed')} />}
+            </div>
+          </li>
+        ))}</ul>
+      )}
+      {inv.access.canComment && (
+        <div className="stack-sm" style={{ marginTop: 12 }}>
+          <input className="input" placeholder="Note about the file (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
+          <label className="btn btn-sm attach-pick">
+            <Paperclip size={14} />{busy ? 'Attaching…' : 'Attach a file'}
+            <input ref={input} type="file" className="sr-only" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} disabled={busy} />
+          </label>
+          <p className="tiny muted">PDF, Word, Excel, CSV, text or images, up to 10 MB. Everyone who can see this investigation can download them.</p>
+        </div>
+      )}
+    </Card>
+  );
+}
 
 export default function ReviewTab({ inv, brief, reload, anchor, setAnchor }) {
   const { user } = useAuth();
@@ -35,9 +77,9 @@ export default function ReviewTab({ inv, brief, reload, anchor, setAnchor }) {
   const threads = (comments.data || []).filter((c) => !c.parent_id);
   return (
     <div className="split">
-      <div className="stack" style={{ gap: 16 }}>
+      <div className="stack stack-lg">
         {inv.status === 'pending_review' && inv.access.canReview && (
-          <Card title="Your review decision">
+          <Card icon={Gavel} title="Your review decision">
             <div className="stack">
               {partly > 0 && <Alert tone="warn">{partly} statement{partly > 1 ? 's' : ''} still need{partly === 1 ? 's' : ''} confirmation in the brief. Confirm, edit or remove {partly > 1 ? 'them' : 'it'} before approving.</Alert>}
               {!inv.access.canApprove && <Alert tone="info">{inv.owner_id === user.id ? 'You own this investigation, so someone else must approve it.' : 'Your role can review and request changes, but not approve.'}</Alert>}
@@ -53,7 +95,7 @@ export default function ReviewTab({ inv, brief, reload, anchor, setAnchor }) {
           </Card>
         )}
         {['in_progress', 'changes_requested'].includes(inv.status) && inv.access.canEdit && inv.current_brief_version > 0 && (
-          <Card title="Send for review">
+          <Card icon={Send} title="Send for review">
             <div className="stack">
               {inv.status === 'changes_requested' && inv.lastReview?.reason && <Alert tone="warn" title={`${inv.lastReview.actor} asked for changes`}>{inv.lastReview.reason}</Alert>}
               <div className="grid grid-2">
@@ -69,7 +111,7 @@ export default function ReviewTab({ inv, brief, reload, anchor, setAnchor }) {
         )}
         {inv.status === 'reviewed' && inv.lastReview && <Alert tone="ok" title={`Approved by ${inv.lastReview.actor}`}>{fmtDateTime(inv.lastReview.created_at)}{inv.lastReview.reason ? ` — “${inv.lastReview.reason}”` : ''}</Alert>}
 
-        <Card title={<span className="row"><MessageSquare size={16} />Discussion</span>}>
+        <Card icon={MessageSquare} title="Discussion">
           <div className="stack" style={{ gap: 14 }}>
             {threads.length === 0 && <p className="small muted">No comments yet. Hover a statement in the brief, or open a source, to comment on it directly.</p>}
             {threads.map((c) => (
@@ -98,7 +140,8 @@ export default function ReviewTab({ inv, brief, reload, anchor, setAnchor }) {
           </div>
         </Card>
       </div>
-      <Card title="Review history">
+      <div className="stack stack-lg">
+      <Card icon={History} title="Review history">
         {history.length === 0 ? <p className="small muted">No review activity yet.</p> : (
           <div className="timeline">{[...history].reverse().map((a, i) => (
             <div key={i} className="timeline-item"><div>
@@ -109,6 +152,8 @@ export default function ReviewTab({ inv, brief, reload, anchor, setAnchor }) {
           ))}</div>
         )}
       </Card>
+      <Attachments inv={inv} />
+      </div>
     </div>
   );
 }

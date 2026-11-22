@@ -39,3 +39,10 @@ lerna-debug.log*
 # PharmacoRAG v2
 server/data/
 web/dist/
+
+# Documents and design notes stay local (only the README is published)
+docs/
+web/MOTION.md
+*.pptx
+*.pdf
+skills-lock.json

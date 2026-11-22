@@ -3,6 +3,7 @@ import { UserPlus, Copy, Users, Plus, X, Link2 } from 'lucide-react';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { useLoad, Card, Loading, Badge, Button, Modal, Field, Tabs, Alert, Confirm, useAction, useToast, fmtDate, timeAgo, Avatar, Empty } from '../../components/ui.jsx';
+import RevealHeading from '../../components/motion/RevealHeading.jsx';
 
 function LinkBox({ link, note }) {
   const toast = useToast();
@@ -38,7 +39,7 @@ function TeamsPanel({ teams, people, reload, canManage }) {
   const [adding, setAdding] = useState({});
   const [run, busy] = useAction();
   return (
-    <div className="stack" style={{ gap: 16 }}>
+    <div className="stack stack-lg">
       {canManage && <Card><form className="row" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.post('/org/teams', { name }); setName(''); reload(); }, 'Team created'); }}>
         <input className="input" placeholder="New team name, e.g. Oncology safety" value={name} onChange={(e) => setName(e.target.value)} style={{ maxWidth: 360 }} /><Button type="submit" icon={Plus} busy={busy} disabled={name.length < 2}>Create team</Button></form></Card>}
       {!teams.length && <Card><Empty icon={Users} title="No teams yet">Teams let you share investigations with a group and scope work by department or region.</Empty></Card>}
@@ -74,7 +75,7 @@ export default function Members() {
   const roleList = roles.data?.roles || [];
   return (
     <div className="content">
-      <div className="page-head"><div><h1>People & teams</h1><p>Who has access to this organisation, and what they can do.</p></div>
+      <div className="page-head"><div><RevealHeading as="h1" text="People & teams" /><p data-reveal="fade" style={{ '--d': '220ms' }}>Who has access to this organisation, and what they can do.</p></div>
         {canMembers && <Button variant="primary" icon={UserPlus} onClick={() => setInvite(true)}>Invite someone</Button>}</div>
       <Tabs value={tab} onChange={setTab} tabs={[...(canMembers ? [{ key: 'members', label: 'Members', count: members.data?.filter((m) => m.status === 'active').length }, { key: 'invites', label: 'Invitations', count: invites.data?.filter((i) => !i.accepted_at && !i.revoked_at && new Date(i.expires_at) > new Date()).length }] : []), { key: 'teams', label: 'Teams', count: teams.data?.length }]} />
       {tab === 'members' && (members.loading && !members.data ? <Loading /> : (
@@ -83,7 +84,7 @@ export default function Members() {
           <tbody>{(members.data || []).map((m) => (
             <tr key={m.id} style={{ opacity: m.status === 'active' ? 1 : 0.55 }}>
               <td><div className="row"><Avatar name={m.name} /><div><b>{m.name}</b>{m.id === user.id && <span className="tiny muted"> (you)</span>}<div className="tiny muted">{m.email}</div></div></div></td>
-              <td><select className="select" style={{ minWidth: 170 }} value={m.role_id} disabled={m.status !== 'active'} onChange={(e) => run(async () => { await api.patch(`/org/members/${m.id}`, { roleId: e.target.value }); members.reload(); }, 'Role changed')}>{roleList.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></td>
+              <td><select className="select" style={{ minWidth: 210 }} value={m.role_id} disabled={m.status !== 'active'} onChange={(e) => run(async () => { await api.patch(`/org/members/${m.id}`, { roleId: e.target.value }); members.reload(); }, 'Role changed')}>{roleList.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></td>
               <td className="small">{m.teams.join(', ') || '—'}</td>
               <td>{m.mfa_enabled ? <Badge tone="ok">On</Badge> : <Badge>Off</Badge>}</td>
               <td className="small muted">{m.last_login_at ? timeAgo(m.last_login_at) : 'Never'}</td>

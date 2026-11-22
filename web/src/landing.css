@@ -1,0 +1,139 @@
+/* ─── Landing page ─────────────────────────────────────────────────────────
+   Uses only the existing theme tokens (design.css): ink, hi-yellow, soft meadow surfaces,
+   Hedvig Letters Serif headings, Inter body, pill controls, 24px cards. Dark mode follows the tokens. */
+
+.landing { --l-max: 1200px; --l-gutter: 24px; min-height: 100vh; overflow-x: clip; }
+.landing h1, .landing h2, .landing h3, .landing-wordmark, .landing-band .num { font-family: var(--display); font-weight: 400; font-synthesis-weight: none; color: var(--text); }
+
+/* Cursor trail: light ink dots (RGB triplet, faded per dot in the script); soft yellow dots in dark mode. */
+.cursor-trail { position: fixed; inset: 0; z-index: 40; pointer-events: none; --trail: 19, 14, 48; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .cursor-trail { --trail: 255, 226, 40; } }
+:root[data-theme='dark'] .cursor-trail { --trail: 255, 226, 40; }
+
+/* Top bar: the app's floating pill bar. */
+.landing-nav {
+  position: relative; z-index: 2; max-width: var(--l-max); margin: 16px auto 0; padding: 8px 8px 8px 12px;
+  display: flex; align-items: center; gap: 24px; background: var(--surface); border-radius: var(--pill);
+}
+@media (max-width: 1248px) { .landing-nav { margin-inline: var(--l-gutter); } }
+.landing-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+.landing-brand .navbar-logo { display: grid; place-items: center; }
+.landing-links { display: flex; gap: 4px; margin-right: auto; }
+.landing-links a { padding: 8px 14px; border-radius: var(--pill); color: var(--text); text-decoration: none; font-weight: 500; font-size: 15px; transition: background-color 160ms ease; }
+.landing-links a:hover { background: var(--surface-2); }
+.landing-actions { display: flex; gap: 8px; margin-left: auto; }
+.btn-dark { background: var(--solid); border-color: var(--solid); color: var(--solid-fg); }
+.btn-dark:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--solid-fg); }
+:root[data-theme='dark'] .btn-dark:hover:not(:disabled) { background: #ffffff; color: #130e30; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .btn-dark:hover:not(:disabled) { background: #ffffff; color: #130e30; } }
+
+/* Hero: copy left, product card over organic shapes right (design reference hero). */
+.landing-hero {
+  max-width: var(--l-max); margin: 0 auto; padding: 80px var(--l-gutter) 72px;
+  display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: 56px; align-items: center;
+}
+.landing-hero h1 { font-size: clamp(44px, 5.6vw, 76px); line-height: 1.02; letter-spacing: -0.015em; margin: 22px 0 22px; }
+.landing-hero h1 em { font-style: normal; position: relative; isolation: isolate; }
+.landing-hero h1 .accent-underline { position: absolute; z-index: -1; left: -0.04em; right: -0.04em; bottom: 0.06em; height: 0.3em; border-radius: 6px; background: var(--yellow); transform-origin: 0 50%; }
+html.motion-ready .landing-hero h1:not(.is-in) .accent-underline { transform: scaleX(0); }
+.landing-hero h1.is-in .accent-underline { animation: m-bar 620ms var(--m-ease-enter) 650ms backwards; }
+.landing-hero-copy > p { font-size: 18.5px; line-height: 1.6; color: var(--text-2); max-width: 540px; }
+.landing-hero .hero-pill { display: inline-flex; align-items: center; gap: 8px; border-radius: var(--pill); font-size: 14px; }
+.landing-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.landing-cta .btn-lg { gap: 8px; }
+.landing-note { margin-top: 18px; font-size: 13.5px; color: var(--text-3); max-width: 460px; }
+
+.landing-hero-art { position: relative; }
+.landing-art { aspect-ratio: 2 / 1; border-radius: var(--radius-xl); }
+.landing-satellite {
+  position: absolute; z-index: 2; left: -18px; bottom: -6px; max-width: 300px;
+  display: flex; gap: 12px; align-items: center; padding: 12px 18px 12px 12px;
+  background: var(--raised); border-radius: 18px; box-shadow: var(--shadow-lg);
+}
+.landing-satellite-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--pill); background: var(--yellow); color: #130e30; }
+.landing-satellite .tiny { display: block; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--text-3); }
+.landing-satellite b { display: block; font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--text); }
+
+/* Source strip: names in quiet monochrome on a meadow band (the design reference's trust strip). */
+.landing-sources { background: var(--surface); padding: 30px var(--l-gutter); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 34px; }
+.landing-sources ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 34px; }
+.landing-sources li { font-family: var(--font); font-weight: 700; font-size: 18px; letter-spacing: -0.01em; color: var(--text); white-space: nowrap; }
+
+/* Sections */
+.landing-section { max-width: var(--l-max); margin: 0 auto; padding: 104px var(--l-gutter) 0; }
+.landing-kicker { display: inline-flex; align-items: center; gap: 12px; font-size: 12.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.landing-kicker::before { content: ''; width: 32px; height: 5px; border-radius: var(--pill); background: var(--yellow); }
+.landing-sources .landing-kicker::before { display: none; }
+.landing-head { max-width: 760px; margin-bottom: 40px; }
+.landing-head h2 { font-size: clamp(34px, 3.8vw, 52px); line-height: 1.06; letter-spacing: -0.01em; margin: 14px 0 12px; }
+.landing-head p { font-size: 18px; color: var(--text-2); }
+
+/* Figures band (ink) */
+.landing-band { margin-top: 104px; background: var(--band-bg); color: #fff; }
+.landing-band-inner { max-width: var(--l-max); margin: 0 auto; padding: 60px var(--l-gutter); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.landing-band-inner > div { display: flex; flex-direction: column; gap: 10px; padding-left: 20px; border-left: 1px solid rgba(255, 255, 255, .16); }
+.landing-band .num { color: var(--yellow); font-size: clamp(48px, 5vw, 72px); line-height: 1; }
+.landing-band span:not(.num) { color: #d9d6ea; font-size: 16px; line-height: 1.5; max-width: 300px; }
+
+/* Feature cards (design reference feature card: meadow surface, serif heading, no border or shadow) */
+.landing-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.landing-feature { background: var(--surface); border-radius: var(--radius-lg); padding: 32px; }
+.landing-feature .icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--pill); background: var(--bg); color: var(--text); }
+.landing-feature h3 { font-size: 23px; line-height: 1.2; margin: 22px 0 10px; }
+.landing-feature p { font-size: 15.5px; line-height: 1.6; color: var(--text-3); }
+.landing-principles { padding-top: 16px; }
+
+/* Closing call to action */
+.landing-final {
+  max-width: var(--l-max); margin: 104px auto 0; padding: 80px var(--l-gutter); text-align: center;
+  background: var(--band-bg); border-radius: var(--radius-xl); color: #fff;
+}
+@media (max-width: 1248px) { .landing-final { margin-inline: var(--l-gutter); } }
+.landing-final h2 { color: #fff; font-size: clamp(38px, 4.6vw, 64px); line-height: 1.04; }
+.landing-final p { color: #d9d6ea; font-size: 18px; margin: 14px auto 0; max-width: 520px; }
+.landing-final .landing-cta { justify-content: center; }
+.btn-on-dark { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .55); }
+.btn-on-dark:hover:not(:disabled) { background: rgba(255, 255, 255, .1); color: #fff; border-color: #fff; }
+
+/* Footer: a quiet sign-off under a large wordmark. */
+.landing-foot { max-width: var(--l-max); margin: 80px auto 0; padding: 0 var(--l-gutter) 40px; }
+.landing-wordmark-box { overflow: hidden; }
+.landing-wordmark { display: inline-block; font-size: 100px; line-height: .92; letter-spacing: -0.03em; padding-right: 0.03em; color: var(--surface-2); white-space: nowrap; user-select: none; }
+.landing-foot-row { display: flex; justify-content: space-between; gap: 12px 32px; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-3); }
+
+/* Responsive */
+@media (max-width: 1000px) {
+  .landing-hero { grid-template-columns: 1fr; gap: 40px; padding-top: 56px; }
+  .landing-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) { .landing-links { display: none; } }
+@media (max-width: 700px) {
+  .landing-band-inner { grid-template-columns: 1fr; gap: 28px; }
+  .landing-section { padding-top: 72px; }
+  .landing-band, .landing-final { margin-top: 72px; }
+}
+@media (max-width: 600px) {
+  .landing { --l-gutter: 16px; }
+  .landing-nav { gap: 8px; padding-left: 8px; }
+  .landing-brand .navbar-brand-name { display: none; }
+  .landing-actions { gap: 6px; min-width: 0; }
+  .landing-actions .btn { height: 40px; padding: 0 14px; font-size: 14px; }
+  .landing-actions .btn svg { display: none; }
+  .landing-features { grid-template-columns: 1fr; }
+  .landing-satellite { left: 8px; right: 8px; bottom: -18px; max-width: none; }
+  .landing-feature { padding: 26px; }
+  .landing-final { padding: 56px 20px; }
+}
+
+/* Icons: one per evidence source, one per figure in the band. */
+.landing-sources li { display: inline-flex; align-items: center; gap: 10px; }
+.landing-sources .src-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; flex: none;
+  background: color-mix(in srgb, var(--yellow) 60%, transparent); color: #130e30; }
+:root[data-theme='dark'] .landing-sources .src-icon { background: color-mix(in srgb, var(--yellow) 18%, transparent); color: var(--yellow); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .landing-sources .src-icon { background: color-mix(in srgb, var(--yellow) 18%, transparent); color: var(--yellow); } }
+.landing-band span.band-icon { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; margin-bottom: 8px;
+  background: rgba(255, 226, 40, 0.12); color: var(--yellow); box-shadow: inset 0 0 0 1px rgba(255, 226, 40, 0.28); }
+
+/* The smallest phones: the top bar's main button uses its short label. */
+.label-short { display: none; }
+@media (max-width: 360px) { .landing-actions .label-long { display: none; } .landing-actions .label-short { display: inline; } }

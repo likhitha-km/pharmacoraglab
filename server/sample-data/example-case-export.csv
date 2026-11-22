@@ -1,11 +1,11 @@
-Case No,Suspect Drug,Adverse Event,Onset Date,Report Date,Patient Age,Gender,Serious,Outcome,Country,Narrative
-DEMO-0001,Tegretol,Stevens-Johnson syndrome,12/01/2025,20/01/2025,24,F,Yes,Recovered,India,FICTIONAL EXAMPLE. Rash and mucosal ulcers 3 weeks after starting carbamazepine 200 mg twice daily. Drug stopped.
-DEMO-0002,Carbamazepine,Toxic epidermal necrolysis,03/02/2025,10/02/2025,31,M,Yes,Recovering,India,FICTIONAL EXAMPLE. Skin detachment over 30% body surface; admitted to burns unit. Mr. Ravi Kumar contact 9876543210.
-DEMO-0003,Carbamazepine,Stevens-Johnson syndrome,15/03/2025,22/03/2025,45,F,Yes,Recovered,India,FICTIONAL EXAMPLE. Started for trigeminal neuralgia. HLA testing not done.
-DEMO-0004,Glycomet,Lactic acidosis,01/04/2025,05/04/2025,71,M,Yes,Fatal,India,FICTIONAL EXAMPLE. Elderly patient with reduced kidney function.
-DEMO-0005,Metformin,Diarrhoea,10/04/2025,12/04/2025,52,F,No,Recovered,India,FICTIONAL EXAMPLE. Mild gastrointestinal upset in first week.
-DEMO-0006,Nise,Hepatic failure,20/05/2025,28/05/2025,11,M,Yes,Recovering,India,FICTIONAL EXAMPLE. Child given nimesulide for fever.
-DEMO-0007,Augmentin,Anaphylactic reaction,02/06/2025,02/06/2025,38,F,Yes,Recovered,India,FICTIONAL EXAMPLE. Within 20 minutes of first dose.
-DEMO-0002,Carbamazepine,Toxic epidermal necrolysis,03/02/2025,10/02/2025,31,M,Yes,Recovering,India,FICTIONAL EXAMPLE. Follow-up report of the same case.
-DEMO-0008,Levoflox,Tendon rupture,15/07/2025,25/07/2025,68,M,Yes,Not recovered,India,FICTIONAL EXAMPLE. Achilles tendon rupture on day 6 of treatment.
-DEMO-0009,,Headache,01/08/2025,02/08/2025,30,F,No,Recovered,India,FICTIONAL EXAMPLE. Medicine not recorded - row will be rejected.
+Case No,Suspect Drug,Drug Start Date,Adverse Event,Onset Date,Report Date,Patient Age,Gender,Serious,Outcome,Country,Narrative
+DEMO-0001,Tegretol,22/12/2024,Stevens-Johnson syndrome,12/01/2025,20/01/2025,24,F,Yes,Recovered,India,FICTIONAL EXAMPLE. Rash and mucosal ulcers 3 weeks after starting carbamazepine 200 mg twice daily. Drug stopped.
+DEMO-0002,Carbamazepine,20/01/2025,Toxic epidermal necrolysis,03/02/2025,10/02/2025,31,M,Yes,Recovering,India,FICTIONAL EXAMPLE. Skin detachment over 30% body surface; admitted to burns unit. Mr. Ravi Kumar contact 9876543210.
+DEMO-0003,Carbamazepine,06/03/2025,Stevens-Johnson syndrome,15/03/2025,22/03/2025,45,F,Yes,Recovered,India,FICTIONAL EXAMPLE. Started for trigeminal neuralgia. HLA testing not done.
+DEMO-0004,Glycomet,02/03/2025,Lactic acidosis,01/04/2025,05/04/2025,71,M,Yes,Fatal,India,FICTIONAL EXAMPLE. Elderly patient with reduced kidney function.
+DEMO-0005,Metformin,05/04/2025,Diarrhoea,10/04/2025,12/04/2025,52,F,No,Recovered,India,FICTIONAL EXAMPLE. Mild gastrointestinal upset in first week.
+DEMO-0006,Nise,05/04/2025,Hepatic failure,20/05/2025,28/05/2025,11,M,Yes,Recovering,India,FICTIONAL EXAMPLE. Child given nimesulide for fever.
+DEMO-0007,Augmentin,15/05/2025,Anaphylactic reaction,02/06/2025,02/06/2025,38,F,Yes,Recovered,India,FICTIONAL EXAMPLE. Within 20 minutes of first dose.
+DEMO-0002,Carbamazepine,,Toxic epidermal necrolysis,03/02/2025,10/02/2025,31,M,Yes,Recovering,India,FICTIONAL EXAMPLE. Follow-up report of the same case.
+DEMO-0008,Levoflox,16/05/2025,Tendon rupture,15/07/2025,25/07/2025,68,M,Yes,Not recovered,India,FICTIONAL EXAMPLE. Achilles tendon rupture on day 6 of treatment.
+DEMO-0009,,20/07/2025,Headache,01/08/2025,02/08/2025,30,F,No,Recovered,India,FICTIONAL EXAMPLE. Medicine not recorded - row will be rejected.

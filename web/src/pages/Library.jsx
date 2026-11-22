@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Search, ExternalLink, Lock } from 'lucide-react';
 import { useLoad, Card, Empty, Loading, ErrorState, Badge, Drawer, fmtDate } from '../components/ui.jsx';
 import { KIND } from './investigation/shared.jsx';
+import RevealHeading from '../components/motion/RevealHeading.jsx';
+import { readable } from '../components/readable.jsx';
 
 function DocDrawer({ id, onClose }) {
   const { data, loading } = useLoad(`/data/library/${id}`);
@@ -19,7 +21,7 @@ function DocDrawer({ id, onClose }) {
             <dt>Added</dt><dd>{fmtDate(data.retrieved_at)}</dd>
             <dt>Fingerprint</dt><dd className="mono">{data.content_hash.slice(0, 16)}</dd>
           </dl>
-          <div className="passage" style={{ fontSize: 14.5 }}>{data.content.slice(0, 20000)}{data.content.length > 20000 ? '…' : ''}</div>
+          <div className="passage" style={{ fontSize: 14.5 }}>{readable(data.content.slice(0, 20000))}{data.content.length > 20000 ? '…' : ''}</div>
           {data.url && <a className="btn" href={data.url} target="_blank" rel="noreferrer"><ExternalLink size={15} />Open the original</a>}
         </div>
       )}
@@ -36,7 +38,7 @@ export default function LibraryPage() {
   const set = (k, v) => setSp((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; });
   return (
     <div className="content">
-      <div className="page-head"><div><h1>Evidence library</h1><p>Every study, label section and regulatory action gathered by your investigations, plus your organisation’s own documents. Search by meaning, not just exact words.</p></div></div>
+      <div className="page-head"><div><RevealHeading as="h1" text="Evidence library" /><p data-reveal="fade" style={{ '--d': '220ms' }}>Every study, label section and regulatory action gathered by your investigations, plus your organisation’s own documents. Search by meaning, not just exact words.</p></div></div>
       <div className="row-wrap" style={{ marginBottom: 14 }}>
         <form className="search" style={{ maxWidth: 420 }} onSubmit={(e) => { e.preventDefault(); set('q', q); }}><Search size={16} /><input placeholder="e.g. liver failure in children after painkillers" value={q} onChange={(e) => setQ(e.target.value)} /></form>
         {[['', 'All'], ['literature', 'Studies'], ['label', 'Labels'], ['regulatory', 'Regulatory'], ['organisation', 'Your documents']].map(([k, l]) => <button key={k} className={`chip ${kind === k ? 'on' : ''}`} onClick={() => set('kind', k)}>{l}</button>)}
@@ -50,7 +52,7 @@ export default function LibraryPage() {
             <button key={d.id} className="card card-pad" style={{ textAlign: 'left', cursor: 'pointer' }} onClick={() => set('doc', d.id)}>
               <div className="row-wrap" style={{ marginBottom: 4 }}><Badge tone="outline"><K.icon size={12} />{K.label}</Badge>{d.private && <Badge tone="accent"><Lock size={11} />Private</Badge>}<span className="tiny muted">{d.source_name}{d.published_at ? ` · ${String(d.published_at).slice(0, 10)}` : ''}</span></div>
               <div style={{ fontWeight: 600 }}>{d.title}</div>
-              {d.passage && <div className="small muted" style={{ marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{d.section ? `${d.section}: ` : ''}{d.passage}</div>}
+              {d.passage && <div className="small lib-passage">{d.section ? `${d.section}: ` : ''}{readable(d.passage)}</div>}
             </button>
           );
         })}</div>

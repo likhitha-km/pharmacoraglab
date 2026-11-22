@@ -2,14 +2,15 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardCheck } from 'lucide-react';
 import { useLoad, Card, Empty, Loading, ErrorState, AttentionBadge, PriorityBadge, fmtDate, timeAgo, Badge } from '../components/ui.jsx';
+import RevealHeading from '../components/motion/RevealHeading.jsx';
 
 export default function ReviewQueue() {
   const nav = useNavigate();
   const { data, error, loading, reload } = useLoad('/investigations/review-queue');
   return (
     <div className="content">
-      <div className="page-head"><div><h1>Review queue</h1><p>Investigations waiting for a reviewer’s decision.</p></div></div>
-      {error ? <ErrorState error={error} onRetry={reload} /> : loading && !data ? <Loading /> : !data.length ? <Card><Empty icon={ClipboardCheck} title="Nothing to review">When an investigator sends a brief for review, it will appear here.</Empty></Card> : (
+      <div className="page-head"><div><RevealHeading as="h1" text="Review queue" /><p data-reveal="fade" style={{ '--d': '220ms' }}>Investigations waiting for a reviewer’s decision.</p></div></div>
+      {error ? <ErrorState error={error} onRetry={reload} /> : loading && !data ? <Loading /> : !data.length ? <Card><Empty icon={ClipboardCheck} title="Nothing to review" art="empty-review">When an investigator sends a brief for review, it will appear here.</Empty></Card> : (
         <Card pad={false}><div className="table-wrap"><table className="table">
           <thead><tr><th>Investigation</th><th>Investigator</th><th>Sent</th><th>Due</th></tr></thead>
           <tbody>{data.map((i) => {

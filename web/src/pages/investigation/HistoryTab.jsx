@@ -31,8 +31,8 @@ export default function HistoryTab({ inv, onViewVersion, reload, onStarted }) {
   const checkNow = () => run(async () => { const r = await api.post(`/investigations/${inv.id}/check-now`); onStarted?.(r.runId); }, 'Checking for new information');
   return (
     <div className="split">
-      <div className="stack" style={{ gap: 16 }}>
-        <Card title={<span className="row"><GitCompare size={16} />Runs and what changed</span>}>
+      <div className="stack stack-lg">
+        <Card icon={GitCompare} title="Runs and what changed">
           {!runs.data?.length ? <Empty title="Not run yet" /> : (
             <div className="stack" style={{ gap: 14 }}>{runs.data.map((r) => (
               <div key={r.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
@@ -40,14 +40,26 @@ export default function HistoryTab({ inv, onViewVersion, reload, onStarted }) {
                   <span className="tiny muted">{fmtDateTime(r.started_at)}{r.started_by ? ` · ${r.started_by}` : ''}</span></div>
                 <div className="small muted" style={{ margin: '2px 0 6px' }}>{r.scope} · plan version {r.plan_version}</div>
                 {['completed', 'partial'].includes(r.status) && <Diff d={r.diff} />}
+                {r.steps?.some((st) => st.agent) && (
+                  <details className="agent-log">
+                    <summary>What each agent did</summary>
+                    <ol>{r.steps.filter((st) => st.agent).map((st) => (
+                      <li key={st.key} className={`agent-log-${st.status}`}>
+                        <b>{st.agent}</b> <span className="muted">— {st.detail || st.label}</span>
+                        {st.actions?.length > 0 && <ul>{st.actions.map((a, i) => <li key={i}>{a.action}: {a.detail}</li>)}</ul>}
+                      </li>
+                    ))}</ol>
+                    {r.agents?.counter?.searches?.length > 0 && <p className="tiny muted">The counter-evidence searches are saved with this run, so automatic re-checks repeat exactly the same searches.</p>}
+                  </details>
+                )}
                 {r.fingerprint && <div className="tiny muted" style={{ marginTop: 4 }}>Record fingerprint <span className="mono">{r.fingerprint.slice(0, 16)}</span> — identical fingerprints mean identical evidence and figures.</div>}
               </div>
             ))}</div>
           )}
         </Card>
       </div>
-      <div className="stack" style={{ gap: 16 }}>
-        <Card title={<span className="row"><RefreshCw size={16} />Automatic re-check</span>}>
+      <div className="stack stack-lg">
+        <Card icon={RefreshCw} title="Automatic re-check">
           <p className="small muted" style={{ marginBottom: 10 }}>Re-check this question on a schedule. You and the team are notified when new reports, studies or regulatory actions change the picture. Reviewed briefs are never changed automatically.</p>
           {inv.access.canWatch ? (
             <div className="stack-sm">
@@ -61,7 +73,7 @@ export default function HistoryTab({ inv, onViewVersion, reload, onStarted }) {
             </div>
           ) : <p className="small">{inv.watch_enabled ? `Checked every ${inv.watch_every_days} days.` : 'Not set up.'}</p>}
         </Card>
-        <Card title={<span className="row"><FileClock size={16} />Brief versions</span>}>
+        <Card icon={FileClock} title="Brief versions">
           {!briefs.data?.length ? <p className="small muted">No versions yet.</p> : (
             <div className="stack-sm">{briefs.data.map((b) => (
               <div key={b.version} className="spread small">

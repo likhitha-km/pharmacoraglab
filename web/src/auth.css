@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Sign in, sign up and invitation pages — light theme only, in the same
+   "sunlit atelier" style as the rest of the site: cream canvas with the paper
+   grid, Soft Meadow surfaces, Deep Ink text, Hi-Yellow as the one action colour,
+   pills everywhere. Left: the promise, a drawn preview of a brief, four points
+   and the evidence sources. Right: the form.
+   ========================================================================== */
+
+/* Always light, whatever the device or app theme is set to. */
+.au-wrap {
+  --bg: #f9fbf2; --surface: #eff2e5; --surface-2: #e5e9d6; --surface-3: #dadfc8; --raised: #fdfef9; --field: #ffffff;
+  --border: #d9ddc8; --border-strong: #130e30; --text: #130e30; --text-2: #2c2945; --text-3: #514e66;
+  --accent: #130e30; --focus: #130e30; --on-bg: #130e30; --on-fg: #ffffff; --solid: #130e30; --solid-fg: #ffffff;
+  --logo-bg: #130e30; --logo-fg: #ffe228;
+  --danger: #a3261c; --danger-soft: #f8e1dc; --warn: #6b5400; --warn-soft: #fff3a6; --ok: #2f6a2f; --ok-soft: #dfe8cf;
+  --grid-minor: rgba(19, 14, 48, 0.05); --grid-major: rgba(19, 14, 48, 0.095);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23130e30' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color-scheme: light;
+  min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  background: var(--bg); color: var(--text);
+}
+.au-wrap .btn-primary { background: var(--yellow); color: #130e30; }
+.au-wrap .btn-primary:hover { background: var(--yellow-hover); }
+
+/* ─── Left panel: a Soft Meadow sheet with soft blooms ──────────────────── */
+.au-side { position: relative; overflow: hidden; isolation: isolate; background: var(--surface); color: var(--text-2);
+  padding: 36px clamp(32px, 4.5vw, 72px) 30px; display: flex; flex-direction: column; gap: 24px; border-right: 1px solid var(--border); }
+.au-side::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--yellow) 30%, transparent), transparent 36%),
+    radial-gradient(circle at 4% 96%, color-mix(in srgb, var(--moss) 18%, transparent), transparent 38%),
+    radial-gradient(circle at 70% 98%, color-mix(in srgb, var(--fuchsia) 10%, transparent), transparent 30%),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px) 0 0 / 24px 24px; }
+.au-side-body { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 620px; }
+
+.au-brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+.au-logo { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--logo-bg); color: var(--logo-fg); }
+.au-wordmark { font: 400 24px/1 var(--display); color: var(--text); letter-spacing: -0.01em; }
+.au-wordmark span { color: inherit; }
+
+.au-kicker { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: var(--pill);
+  background: var(--yellow); color: #130e30; font: 600 13px var(--font); letter-spacing: .01em; }
+.au-side h2 { margin: 16px 0 0; font: 400 clamp(36px, 3.4vw, 52px)/1.05 var(--display); letter-spacing: -0.02em; color: var(--text); max-width: 560px; }
+.au-hl { background: linear-gradient(transparent 64%, var(--yellow) 64%, var(--yellow) 90%, transparent 90%); padding: 0 2px; }
+
+/* Drawn preview */
+.au-visual { position: relative; margin: 30px 0 0; padding: 0 56px 84px 0; max-width: 580px; }
+/* A soft gradient glow behind the cards (yellow, moss, fuchsia), no shapes. */
+.au-visual::before { content: ''; position: absolute; inset: -130px -110px -110px -130px; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 26% 30% at 70% 34%, color-mix(in srgb, var(--yellow) 60%, transparent), transparent),
+    radial-gradient(ellipse 22% 26% at 24% 70%, color-mix(in srgb, var(--moss) 32%, transparent), transparent),
+    radial-gradient(ellipse 18% 20% at 78% 74%, color-mix(in srgb, var(--fuchsia) 24%, transparent), transparent); }
+.au-brief { position: relative; background: var(--raised); color: var(--text); border-radius: 24px; padding: 20px 22px 30px;
+  box-shadow: 0 0 0 1px var(--border), 0 10px 30px -18px rgba(19, 14, 48, .35); }
+.au-brief-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.au-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--pill); background: var(--surface-2); font: 600 12px var(--font); color: var(--text-2); }
+.au-strength { display: inline-flex; align-items: center; gap: 3px; font: 600 12px var(--font); color: var(--text); }
+.au-strength i { width: 14px; height: 6px; border-radius: 3px; background: var(--text); }
+.au-strength i.off { background: var(--surface-3); margin-right: 6px; }
+.au-brief h3 { margin: 0 0 10px; font: 400 21px/1.2 var(--display); color: var(--text); }
+.au-brief p { margin: 0 0 8px; font: 400 14px/1.6 var(--font); color: var(--text-2); }
+.au-brief p:last-child { margin-bottom: 0; }
+.au-brief b { font-weight: 700; color: var(--text); }
+.au-cite { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px; background: var(--surface-2); font: 700 10.5px/18px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); vertical-align: 1px; }
+.au-cite.m { background: var(--yellow-soft); }
+.au-cite.on { background: var(--text); color: var(--yellow); }
+.au-source { position: absolute; right: 0; bottom: 0; width: min(300px, 62%); background: var(--field); color: var(--text); border-radius: 18px; padding: 14px 16px;
+  box-shadow: 0 0 0 1px var(--border), 0 14px 34px -18px rgba(19, 14, 48, .45); }
+.au-source-head { display: inline-flex; align-items: center; gap: 6px; font: 700 12px var(--font); color: var(--text-2); }
+.au-source-head svg { color: var(--text); }
+.au-source p { margin: 8px 0 0; font: 400 13px/1.55 var(--font); color: var(--text-2); }
+.au-source mark { background: var(--yellow); color: #130e30; border-radius: 3px; padding: 0 2px; }
+.au-check { position: absolute; left: 18px; bottom: 22px; display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: var(--pill);
+  background: var(--solid); color: var(--solid-fg); font: 600 13px var(--font); }
+.au-check svg { color: var(--yellow); }
+
+/* Points: raised cards with the site's yellow icon badges */
+.au-points { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 620px; }
+.au-points li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 20px; background: var(--raised); box-shadow: 0 0 0 1px var(--border); }
+.au-point-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--yellow) 55%, transparent); color: #130e30; }
+.au-points b { display: block; color: var(--text); font: 700 14.5px/1.3 var(--font); margin-bottom: 3px; }
+.au-points li > div > span { display: block; font-size: 13.5px; line-height: 1.5; color: var(--text-3); }
+
+/* Sources: outlined pills, like the chips across the site */
+.au-sources { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 18px; border-top: 1px solid var(--border); }
+.au-sources > span { font: 600 12px var(--font); letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+.au-sources ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.au-sources li { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: var(--pill); border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); background: var(--raised); font: 500 12px var(--font); color: var(--text); }
+.au-sources li svg { color: var(--text-2); }
+
+/* ─── Right panel: the canvas with the paper grid ────────────────────────── */
+.au-main { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 48px 32px;
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid-major) 1px, transparent 1px), linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px), linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
+.au-mobile-brand { display: none; }
+.au-card { position: relative; width: 100%; max-width: 440px; background: var(--surface); border-radius: var(--radius-xl, 28px); padding: 40px 40px 34px; }
+.au-card.is-wide { max-width: 520px; }
+.au-form { display: flex; flex-direction: column; gap: 18px; }
+
+.au-head { margin-bottom: 6px; }
+.au-head-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: var(--yellow); color: #130e30; margin-bottom: 20px; }
+.au-head h1 { margin: 0; font: 400 40px/1.05 var(--display); letter-spacing: -0.02em; color: var(--text); }
+.au-head p { margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: var(--text-2); }
+
+.au-form .field label { font-weight: 600; font-size: 14px; color: var(--text); }
+.au-input { position: relative; display: flex; align-items: center; margin-top: 6px; }
+.au-form .au-input .input { width: 100%; min-height: 50px; padding-left: 46px; font-size: 15.5px; background: var(--field); color: var(--text); border-color: var(--border-strong); }
+.au-form .select { background-color: var(--field); color: var(--text); border-color: var(--border-strong); }
+.au-input-icon { position: absolute; left: 17px; color: var(--text-3); pointer-events: none; }
+.au-input:focus-within .au-input-icon { color: var(--text); }
+.au-eye { position: absolute; right: 8px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--text-3); cursor: pointer; }
+.au-eye:hover { background: var(--surface); color: var(--text); }
+.au-form .au-input:has(.au-eye) .input { padding-right: 50px; }
+/* Keep the theme when the browser autofills (no pale-blue fields). */
+.au-input .input:-webkit-autofill, .au-input .input:-webkit-autofill:hover, .au-input .input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text); caret-color: var(--text); -webkit-box-shadow: 0 0 0 40px var(--field) inset; transition: background-color 9999s; }
+.au-input .input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 40px var(--field) inset, 0 0 0 3px var(--yellow), 0 0 0 4.5px #130e30; }
+.au-grid { gap: 14px; }
+
+.au-form .au-submit { height: 52px; margin-top: 6px; gap: 10px; font-size: 16px; font-weight: 600; }
+.au-submit svg { transition: transform var(--m-ui, 220ms) var(--m-ease-enter, ease); }
+.au-submit:hover svg { transform: translateX(3px); }
+.au-help { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-3); }
+.au-help svg { flex: none; margin-top: 2px; }
+.au-or { display: flex; align-items: center; gap: 12px; margin-top: 4px; font: 600 12.5px var(--font); color: var(--text-3); }
+.au-or::before, .au-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.au-form .au-secondary { height: 48px; justify-content: center; gap: 8px; border: 1px solid var(--border-strong); background: var(--raised); color: var(--text); font-weight: 600; text-decoration: none; }
+.au-form .au-secondary:hover { background: var(--yellow); border-color: var(--yellow); color: #130e30; }
+.au-switch { margin: 0; text-align: center; font-size: 14px; color: var(--text-2); }
+.au-switch a { font-weight: 600; color: var(--text); }
+.au-secure { position: relative; display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; color: var(--text-3); }
+
+/* ─── Entrance ───────────────────────────────────────────────────────────── */
+@keyframes au-rise { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+@keyframes au-pop { from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.97); } }
+@keyframes au-float { from { translate: 0 0; } to { translate: 0 -8px; } }
+.au-side .au-kicker { animation: au-rise 640ms var(--m-ease-enter, ease) 80ms backwards; }
+.au-side h2 { animation: au-rise 700ms var(--m-ease-enter, ease) 160ms backwards; }
+.au-brief { animation: au-pop 760ms var(--m-ease-enter, ease) 300ms backwards; }
+.au-source { animation: au-pop 760ms var(--m-ease-enter, ease) 520ms backwards, au-float 5s ease-in-out 1.4s infinite alternate; }
+.au-check { animation: au-pop 640ms var(--m-ease-enter, ease) 700ms backwards, au-float 6s ease-in-out 1.6s infinite alternate-reverse; }
+@keyframes au-glow { from { opacity: 0; } }
+.au-visual::before { animation: au-glow 1200ms var(--m-ease-enter, ease) 200ms backwards; }
+.au-points li { animation: au-rise 600ms var(--m-ease-enter, ease) backwards; }
+.au-points li:nth-child(1) { animation-delay: 760ms; } .au-points li:nth-child(2) { animation-delay: 820ms; }
+.au-points li:nth-child(3) { animation-delay: 880ms; } .au-points li:nth-child(4) { animation-delay: 940ms; }
+.au-card { animation: au-pop 700ms var(--m-ease-enter, ease) 120ms backwards; }
+.au-form > * { animation: au-rise 560ms var(--m-ease-enter, ease) backwards; }
+.au-form > :nth-child(1) { animation-delay: 220ms; } .au-form > :nth-child(2) { animation-delay: 280ms; } .au-form > :nth-child(3) { animation-delay: 340ms; }
+.au-form > :nth-child(4) { animation-delay: 400ms; } .au-form > :nth-child(5) { animation-delay: 460ms; } .au-form > :nth-child(n+6) { animation-delay: 520ms; }
+@media (prefers-reduced-motion: reduce) { .au-wrap *, .au-wrap *::before { animation: none !important; } }
+
+/* ─── Smaller screens ────────────────────────────────────────────────────── */
+@media (max-height: 820px) { .au-visual { display: none; } .au-points { margin-top: 28px; } }
+@media (max-width: 1240px) { .au-points { grid-template-columns: 1fr; } .au-visual { padding-right: 32px; } }
+@media (max-width: 980px) {
+  .au-wrap { grid-template-columns: 1fr; }
+  .au-side { display: none; }
+  .au-mobile-brand { display: block; position: relative; }
+}
+@media (max-width: 520px) {
+  .au-main { padding: 28px 16px; justify-content: flex-start; }
+  .au-card { padding: 28px 22px 24px; border-radius: 24px; }
+  .au-head h1 { font-size: 32px; }
+}
+@media print { .au-side { display: none; } }

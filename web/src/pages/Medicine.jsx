@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { Search, PlusCircle, ExternalLink, Landmark, AlertTriangle } from 'lucide-react';
+import { Search, PlusCircle, ExternalLink, Landmark, AlertTriangle, Ban, BarChart3, BookOpen, FolderOpen, ListOrdered } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 import { useLoad, Card, Loading, ErrorState, Alert, Badge, Empty, num } from '../components/ui.jsx';
+import RevealHeading from '../components/motion/RevealHeading.jsx';
+import { Prose } from '../components/readable.jsx';
 
 export default function Medicine() {
   const { name } = useParams();
@@ -13,7 +15,7 @@ export default function Medicine() {
   const { data, error, loading, reload } = useLoad(name ? `/medicines/${encodeURIComponent(name)}` : null, [name]);
   const header = (
     <div className="page-head">
-      <div><h1>{data?.medicine?.name || 'Medicine overview'}</h1><p>{data ? `Reported reactions, label warnings, regulatory history and literature at a glance.` : 'Look up any medicine by brand or generic name.'}</p></div>
+      <div><RevealHeading as="h1" text={data?.medicine?.name || 'Medicine overview'} /><p data-reveal="fade" style={{ '--d': '220ms' }}>{data ? `Reported reactions, label warnings, regulatory history and literature at a glance.` : 'Look up any medicine by brand or generic name.'}</p></div>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (q.trim()) nav(`/medicines/${encodeURIComponent(q.trim())}`); }}>
         <div className="search" style={{ width: 280 }}><Search size={16} /><input placeholder="e.g. Dolo, metformin, Tegretol" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </form>
@@ -41,10 +43,10 @@ export default function Medicine() {
         </div>
       )}
       <div className="split">
-        <div className="stack" style={{ gap: 16 }}>
-          {data.label?.boxedWarning && <Alert tone="danger" title="Boxed warning (US label)">{data.label.boxedWarning.slice(0, 700)}{data.label.boxedWarning.length > 700 ? '…' : ''} {data.label.url && <a href={data.label.url} target="_blank" rel="noreferrer">Read the label</a>}</Alert>}
+        <div className="stack stack-lg">
+          {data.label?.boxedWarning && <Alert tone="danger" title="Boxed warning (US label)"><Prose text={data.label.boxedWarning} max={520} drop="(boxed )?warnings?" />{data.label.url && <a className="alert-link" href={data.label.url} target="_blank" rel="noreferrer">Read the full label</a>}</Alert>}
           {r?.topReactions?.length > 0 && (
-            <Card title="Most reported reactions">
+            <Card icon={ListOrdered} title="Most reported reactions">
               <div className="bar-list">{r.topReactions.map((t) => (
                 <div key={t.key} className="bar-item"><span className="truncate">{t.label}</span><div className="bar-track"><div className="bar-fill" style={{ width: `${(t.count / r.topReactions[0].count) * 100}%` }} /></div><span className="small" style={{ textAlign: 'right' }}>{t.display}</span></div>
               ))}</div>
@@ -52,27 +54,27 @@ export default function Medicine() {
             </Card>
           )}
           {r?.byYear?.length > 0 && (
-            <Card title="Reports per year">
+            <Card icon={BarChart3} title="Reports per year">
               <div style={{ height: 220 }}><ResponsiveContainer><BarChart data={r.byYear}><CartesianGrid stroke="var(--border)" vertical={false} /><XAxis dataKey="year" tick={{ fontSize: 11, fill: 'var(--text-3)' }} /><YAxis tick={{ fontSize: 11, fill: 'var(--text-3)' }} /><Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8 }} /><Bar dataKey="count" name="Reports" fill="var(--accent)" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div>
             </Card>
           )}
         </div>
-        <div className="stack" style={{ gap: 16 }}>
-          <Card title={<span className="row"><Landmark size={16} />India regulatory history</span>}>
+        <div className="stack stack-lg">
+          <Card icon={Landmark} title="India regulatory history">
             {!data.regulatory.length ? <p className="small muted">No recorded CDSCO / PvPI actions for this medicine.</p> : (
               <div className="stack">{data.regulatory.map((a) => (
                 <div key={a.id}><div className="row-wrap"><Badge tone="official">{a.action}</Badge><span className="tiny muted">{a.date || 'Date not stated'}</span></div><div style={{ fontWeight: 600, marginTop: 4 }}>{a.title}</div><p className="small muted">{a.text}</p><a className="tiny" href={a.url} target="_blank" rel="noreferrer">Check the official notice <ExternalLink size={11} /></a></div>
               ))}</div>
             )}
           </Card>
-          {data.label?.contraindications && <Card title="Contraindications (US label)"><p className="small">{data.label.contraindications.slice(0, 900)}</p></Card>}
+          {data.label?.contraindications && <Card icon={Ban} title="Contraindications (US label)"><Prose text={data.label.contraindications} max={700} drop="contraindications" className="prose small" /></Card>}
           {data.label === null && <Card><div className="row small"><AlertTriangle size={15} className="muted" />No US product label exists for this medicine; it may not be approved in the US.</div></Card>}
           {data.literature?.recent?.length > 0 && (
-            <Card title="Recent safety literature">
+            <Card icon={BookOpen} title="Recent safety literature">
               <div className="stack-sm">{data.literature.recent.map((l, i) => <a key={i} href={l.url} target="_blank" rel="noreferrer" className="small" style={{ display: 'block' }}>{l.title}<div className="tiny muted">{l.design} · {l.year}</div></a>)}</div>
             </Card>
           )}
-          {data.investigations?.length > 0 && <Card title="Your investigations">{data.investigations.map((i) => <Link key={i.id} to={`/investigations/${i.id}`} className="small" style={{ display: 'block', marginBottom: 4 }}>{i.ref} · {i.title}</Link>)}</Card>}
+          {data.investigations?.length > 0 && <Card icon={FolderOpen} title="Your investigations">{data.investigations.map((i) => <Link key={i.id} to={`/investigations/${i.id}`} className="small" style={{ display: 'block', marginBottom: 4 }}>{i.ref} · {i.title}</Link>)}</Card>}
         </div>
       </div>
     </div>

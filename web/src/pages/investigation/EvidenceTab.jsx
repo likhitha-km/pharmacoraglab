@@ -1,7 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, ArchiveX, FileSearch, CircleCheck, CircleX, CircleHelp } from 'lucide-react';
+
+const LANE_ICON = { support: CircleCheck, contra: CircleX, neutral: CircleHelp };
 import { Card, Empty, Badge } from '../../components/ui.jsx';
 import { STANCE, KIND, EvidenceMeta, useInspector } from './shared.jsx';
+import { readable } from '../../components/readable.jsx';
 
 const LANES = [['supporting', 'Supporting'], ['contradicting', 'Contradicting'], ['inconclusive', 'Inconclusive']];
 const EMPTY = {
@@ -18,7 +21,7 @@ export default function EvidenceTab({ data, coverage }) {
   if (!data?.items?.length && !data?.excluded?.length) return <Empty title="No evidence yet">Evidence appears here after the investigation runs.</Empty>;
   const kinds = [...new Set((data.items || []).map((e) => e.source_kind))];
   return (
-    <div className="stack" style={{ gap: 16 }}>
+    <div className="stack stack-lg">
       <div className="spread" style={{ flexWrap: 'wrap' }}>
         <div className="row-wrap">
           <button className={`chip ${!kind ? 'on' : ''}`} onClick={() => setKind('')}>All sources</button>
@@ -27,18 +30,18 @@ export default function EvidenceTab({ data, coverage }) {
         <div className="search" style={{ maxWidth: 280 }}><Search size={16} /><input placeholder="Filter evidence" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </div>
       <div className="lanes">
-        {LANES.map(([key, label]) => {
+        {LANES.map(([key, label], li) => {
           const list = items.filter((e) => e.stance === key);
           return (
             <div key={key}>
-              <div className={`lane-head ${STANCE[key].lane}`}><span>{label}</span><span>{list.length}</span></div>
-              <div className="lane-body">
+              <div className={`lane-head ${STANCE[key].lane}`} data-reveal style={{ '--i': li }}><span className="row">{(() => { const I = LANE_ICON[STANCE[key].lane]; return I ? <I size={17} strokeWidth={2.4} aria-hidden="true" /> : null; })()}{label}</span><span>{list.length}</span></div>
+              <div className="lane-body" data-reveal-stagger style={{ '--stagger-offset': `${li * 90 + 120}ms` }}>
                 {list.length === 0 && <p className="small muted" style={{ padding: 8 }}>{EMPTY[key]}</p>}
                 {list.map((e) => (
                   <button key={e.ref} className="ev-card" onClick={() => open(e.ref)}>
                     <div className="spread"><span className="cite e" style={{ cursor: 'inherit' }}>{e.ref}</span><span className="tiny muted">{e.study_type}</span></div>
                     <div className="title">{e.title}</div>
-                    <div className="finding">{e.metadata?.keyFinding || e.passage}</div>
+                    <div className="finding">{readable(e.metadata?.keyFinding || e.passage)}</div>
                     <div style={{ marginTop: 8 }}><EvidenceMeta e={{ ...e, stance: null }} /></div>
                     {e.stance_reason && <div className="tiny muted" style={{ marginTop: 6 }}>{e.stance_reason}</div>}
                   </button>
@@ -49,14 +52,14 @@ export default function EvidenceTab({ data, coverage }) {
         })}
       </div>
       {coverage?.length > 0 && (
-        <Card title="Sources searched">
+        <div data-reveal><Card icon={FileSearch} title="Sources searched">
           <div className="stack-sm">{coverage.map((c, i) => (
             <div key={i} className="spread small"><span>{c.source}</span><span className="row"><Badge tone={c.status === 'searched' ? 'ok' : c.status === 'unavailable' ? 'danger' : ''}>{c.status === 'searched' ? 'Searched' : c.status === 'unavailable' ? 'Not reachable' : 'Not selected'}</Badge><span className="muted">{c.detail}</span></span></div>
           ))}</div>
-        </Card>
+        </Card></div>
       )}
       {data.excluded?.length > 0 && (
-        <Card title={`Set aside (${data.excluded.length})`}>
+        <Card icon={ArchiveX} title={`Set aside (${data.excluded.length})`}>
           <p className="small muted" style={{ marginBottom: 10 }}>These items were found but not used. Each has a reason, so nothing is silently dropped.</p>
           <div className="table-wrap"><table className="table">
             <thead><tr><th>Item</th><th>Reason</th></tr></thead>
