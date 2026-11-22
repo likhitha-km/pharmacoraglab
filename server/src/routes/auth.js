@@ -9,6 +9,7 @@ import { parse, badRequest, unauthorized, notFound, conflict, encrypt, decrypt, 
 import { hashPassword, checkPassword, passwordProblem, createSession, clearSession, requireAuth, attachOrg } from '../auth/session.js';
 import { audit } from '../services/audit.js';
 import { PERMISSIONS } from '../permissions/index.js';
+import { DEMO_PASSWORD, demoAccounts } from '../auth/demo.js';
 
 const r = Router();
 const loginLimiter = rateLimit({ windowMs: 15 * 60e3, limit: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts. Please wait a few minutes and try again.' } });
@@ -34,7 +35,10 @@ export async function mePayload(ctx) {
 
 r.get('/me', async (req, res) => res.json(await mePayload(req.ctx)));
 
-r.get('/config', (_req, res) => res.json({ allowSignup: config.allowSignup }));
+r.get('/config', async (_req, res) => {
+  const accounts = await demoAccounts();
+  res.json({ allowSignup: config.allowSignup, demo: accounts.length ? { password: DEMO_PASSWORD, accounts } : null });
+});
 
 r.post('/signup', loginLimiter, async (req, res) => {
   if (!config.allowSignup) throw badRequest('New organisations are created by invitation only.');

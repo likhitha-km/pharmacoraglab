@@ -5,17 +5,11 @@
 import { migrate } from './migrate.js';
 import { q, one, closeDb } from './index.js';
 import { hashPassword } from '../auth/session.js';
+import { DEMO_PASSWORD, DEMO_PEOPLE } from '../auth/demo.js';
 
-const PASSWORD = process.env.SEED_PASSWORD || 'Demo-Safety-2026';
+const PASSWORD = DEMO_PASSWORD;
 const ORG = { name: 'Demo Drug Safety Team', slug: 'demo-drug-safety', industry: 'Pharmaceutical company', size: '11–50', region: 'India' };
-const PEOPLE = [
-  ['Asha Rao', 'admin@example.com', 'org_admin'],
-  ['Dr. Meera Iyer', 'lead@example.com', 'pv_lead'],
-  ['Arjun Mehta', 'investigator@example.com', 'investigator'],
-  ['Dr. Kavya Nair', 'reviewer@example.com', 'medical_reviewer'],
-  ['Rahul Verma', 'auditor@example.com', 'auditor'],
-  ['Priya Shah', 'viewer@example.com', 'viewer'],
-];
+const PEOPLE = DEMO_PEOPLE.map(([name, email, role]) => [name, email, role]);
 
 async function main() {
   await migrate();

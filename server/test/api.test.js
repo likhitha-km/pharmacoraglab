@@ -42,6 +42,11 @@ after(async () => { server.close(); await closeDb(); });
 test('signing in is required', async () => {
   assert.equal((await call({}, 'GET', '/investigations')).status, 401);
 });
+test('demo accounts are only offered when they exist with the demo password', async () => {
+  const r = await call({}, 'GET', '/auth/config');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.demo, null);   // this database has no demo accounts, so none are advertised
+});
 test('requests without the anti-forgery header are refused', async () => {
   const r = await call(A, 'POST', '/investigations', { question: 'Is x associated with y in adults?' }, { 'Content-Type': 'application/json' });
   assert.equal(r.status, 403);
