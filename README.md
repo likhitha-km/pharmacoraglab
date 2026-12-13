@@ -2,8 +2,6 @@
 
 **Drug safety answers you can defend.**
 
-> **Agent Stack 48 submission.** Main track: **Track 01: Specialized AI Agents** (pharmacovigilance). It also works as a **Track 02 toolkit** (an MCP server plus an A2A agent that other agents can call) and fits the **Human+Tech Week** challenge (*Healthspan & Human Well-Being*, *Human+AI Collaboration & Trust*). Sponsor technology used: **Wellknown** (A2A Agent Card, live agent directory, listing script), **Sandcovery** (isolated re-calculation of every statistic), **Google Gemini** (optional language model) and **MCP**.
-
 PharmacoRAG is an investigation workspace for pharmacovigilance teams. A safety professional asks a question in plain words, for example *"Is there evidence of severe skin reactions with Tegretol in Indian patients, and what supports or contradicts it?"*. PharmacoRAG gathers reported cases, published studies, product labels and Indian regulatory actions. It weighs what supports the concern against what contradicts it, and drafts a brief in which **every statement links to the exact passage or calculation behind it**. People stay in charge: they confirm the plan, review the findings and sign them off.
 
 It is not a case-processing system, and it does not make clinical or regulatory decisions.
