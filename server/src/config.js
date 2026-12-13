@@ -79,7 +79,8 @@ export const config = {
   dataDir,
   isProduction,
   port: Number(process.env.PORT || 4000),
-  appUrl: process.env.APP_URL || 'http://localhost:5173',
+  // On Render the service's own address is known (RENDER_EXTERNAL_URL), so a fresh deploy needs no URL settings.
+  appUrl: process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173',
   corsOrigins: list(process.env.CORS_ORIGINS, 'http://localhost:5173,http://127.0.0.1:5173'),
   databaseUrl: process.env.DATABASE_URL || '',
   sessionSecret: process.env.SESSION_SECRET || local.sessionSecret,
@@ -92,7 +93,7 @@ export const config = {
   // otherwise Google Gemini (free key from Google AI Studio), otherwise no AI: briefs are
   // built from figures and source passages and checked by fixed rules.
   nebius: aiProvider(),
-  publicUrl: (process.env.PUBLIC_URL || process.env.APP_URL || 'http://localhost:4000').replace(/\/$/, ''),
+  publicUrl: (process.env.PUBLIC_URL || process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:4000').replace(/\/$/, ''),
   sandcovery: {
     apiKey: process.env.SANDCOVERY_API_KEY || '',
     base: (process.env.SANDCOVERY_BASE || 'https://www.sandcovery.com/api/v1').replace(/\/$/, ''),

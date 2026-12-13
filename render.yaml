@@ -1,17 +1,15 @@
-# One-click demo deployment on Render (https://render.com/docs/blueprint-spec).
+# One-click demo deployment on Render's free plan (https://render.com/docs/blueprint-spec).
 # Single Docker service: the server builds and serves the web app, MCP (/mcp) and A2A (/a2a).
-# The built-in database lives on the persistent disk. Add NEBIUS_API_KEY or GEMINI_API_KEY,
-# and optionally SANDCOVERY_API_KEY, in the Render dashboard after the first deploy.
+# The free plan has no persistent disk: the built-in database starts fresh on each deploy or
+# restart, and demo mode rebuilds the demo workspace (accounts, investigations run on live
+# sources, review queue and watchlist examples) by itself. The address is detected automatically.
+# For real use: a paid plan with a disk at /app/server/data (or DATABASE_URL to PostgreSQL), DEMO_MODE off.
 services:
   - type: web
     name: pharmacorag
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
-    disk:
-      name: data
-      mountPath: /app/server/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
@@ -19,23 +17,19 @@ services:
       # queue and watchlist with examples (running new investigations on live sources if it is empty). Off for real use.
       - key: DEMO_MODE
         value: "on"
+      # The free plan has 512 MB of memory; keyword search is used instead of the local meaning-based model.
+      - key: LOCAL_SEARCH_MODEL
+        value: "off"
       - key: SESSION_SECRET
         generateValue: true
       - key: DATA_ENCRYPTION_KEY
         generateValue: true
       - key: PSEUDONYM_KEY
         generateValue: true
-      - key: APP_URL
-        sync: false
-      - key: PUBLIC_URL
-        sync: false
-      - key: CORS_ORIGINS
-        sync: false
+      # Language model for written analysis (either one; both optional).
       - key: NEBIUS_API_KEY
         sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: SANDCOVERY_API_KEY
-        sync: false
-      - key: WELLKNOWN_VERIFY_TOKEN
         sync: false
