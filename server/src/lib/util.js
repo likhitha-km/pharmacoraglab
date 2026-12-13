@@ -28,6 +28,8 @@ export function parse(schema, data) {
 }
 
 // ─── Hashing / crypto ───────────────────────────────────────────────────────
+/** SHA-256 of a file's exact bytes: matches `shasum -a 256 <file>`. */
+export const fileSha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 export const sha256 = (s) => crypto.createHash('sha256').update(typeof s === 'string' ? s : JSON.stringify(s)).digest('hex');
 
 export function stableStringify(v) {

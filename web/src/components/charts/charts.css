@@ -1,0 +1,105 @@
+/* ==========================================================================
+   Report charts. Categorical slots are a brand-derived order checked with the
+   data-viz palette validator (lightness band, chroma, colour-blind separation,
+   normal-vision floor, 3:1 contrast) separately for light and dark surfaces:
+   light worst adjacent CVD ΔE 9.0, dark 11.2; all marks ≥ 3:1.
+   Status colours are reserved for run outcomes and always carry a label.
+   ========================================================================== */
+:root {
+  --series-1: #5b4fd6;  /* violet */
+  --series-2: #b07800;  /* amber */
+  --series-3: #d0459a;  /* fuchsia */
+  --series-4: #1f9d55;  /* green */
+  --series-5: #2a86c9;  /* blue */
+  --series-6: #e2573b;  /* vermilion */
+  --viz-neutral: #a9a6b6;
+  --viz-good: #2f8a3a; --viz-warn: #c99a00; --viz-bad: #c4382b;
+  --viz-surface: var(--raised);
+  --viz-grid: color-mix(in srgb, var(--text) 8%, transparent);
+  --viz-axis: color-mix(in srgb, var(--text) 22%, transparent);
+  --viz-hover: color-mix(in srgb, var(--text) 5%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) {
+    --series-1: #8f84f0; --series-2: #c99212; --series-3: #e06bc0; --series-4: #2fac66; --series-5: #4fa6e8; --series-6: #e8684b;
+    --viz-neutral: #6b6690; --viz-good: #5cc46a; --viz-warn: #e0b52a; --viz-bad: #f0705f;
+  }
+}
+:root[data-theme='dark'] {
+  --series-1: #8f84f0; --series-2: #c99212; --series-3: #e06bc0; --series-4: #2fac66; --series-5: #4fa6e8; --series-6: #e8684b;
+  --viz-neutral: #6b6690; --viz-good: #5cc46a; --viz-warn: #e0b52a; --viz-bad: #f0705f;
+}
+
+.viz-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.viz-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 12.5px; color: var(--text-2); }
+.viz-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.viz-legend-values { margin-top: 12px; display: grid; grid-template-columns: 1fr; gap: 6px; }
+.viz-legend-values li b { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text); }
+
+.viz-tip { background: var(--raised); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; color: var(--text-2);
+  box-shadow: 0 12px 28px -14px rgba(19, 14, 48, .35); min-width: 170px; }
+.viz-tip-title { font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.viz-tip-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 8px; line-height: 1.7; }
+.viz-tip-row b { color: var(--text); font-variant-numeric: tabular-nums; }
+.viz-tip-total { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 4px; }
+
+/* Ranked bars */
+.viz-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.viz-rank li { display: grid; grid-template-columns: minmax(110px, 38%) 1fr 44px; align-items: center; gap: 12px; font-size: 13.5px; }
+.viz-rank-label { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viz-rank-track { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent); overflow: hidden; }
+.viz-rank-bar { display: block; height: 100%; border-radius: 999px; transition: width .6s cubic-bezier(.2, .7, .2, 1); }
+.viz-rank-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+
+/* Segmented part-to-whole bar */
+.viz-seg { display: flex; gap: 2px; height: 28px; border-radius: 6px; overflow: hidden; }
+.viz-seg-part { display: grid; place-items: center; min-width: 4px; border-radius: 4px; }
+.viz-seg-part em { font-style: normal; font-size: 12px; font-weight: 600; color: #fff; }
+
+/* Headline figures */
+.viz-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.viz-figure { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: var(--surface); }
+.viz-figure-value { font: 600 30px/1.1 var(--font); letter-spacing: -0.02em; color: var(--text); }
+.viz-figure-label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-3); }
+.viz-figure.is-warn { background: var(--warn-soft); }
+.viz-figure.is-warn .viz-figure-label { color: var(--warn); }
+.viz-figure.is-danger { background: var(--danger-soft); }
+.viz-figure.is-danger .viz-figure-label { color: var(--danger); }
+.viz-ok { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); }
+.viz-bad { display: inline-flex; align-items: center; gap: 4px; color: var(--danger); }
+.viz-ok svg, .viz-bad svg, .forest-detail .muted svg { vertical-align: -2px; }
+
+/* Forest plot */
+.forest { position: relative; font-size: 13px; }
+.forest-head, .forest-row { display: grid; grid-template-columns: minmax(160px, 32%) 1fr 150px; gap: 14px; align-items: center; }
+.forest-head { color: var(--text-3); font-size: 11.5px; padding: 0 8px 6px; }
+.forest-axis { position: relative; height: 14px; }
+.forest-axis i { position: absolute; transform: translateX(-50%); font-style: normal; font-variant-numeric: tabular-nums; }
+.forest ul { list-style: none; margin: 0; padding: 0; }
+.forest-row { width: 100%; min-height: 36px; padding: 4px 8px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.forest li.is-hover .forest-row, .forest-row:focus-visible { background: var(--viz-hover); outline: none; }
+.forest-row:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+.forest-label { display: flex; gap: 8px; min-width: 0; }
+.forest-label b { flex: none; font-weight: 600; font-size: 12px; color: var(--text-3); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; padding-top: 1px; }
+.forest-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.forest-strip { position: relative; height: 28px; }
+.forest-grid, .forest-one { position: absolute; top: 0; bottom: 0; width: 1px; }
+.forest-grid { background: var(--viz-grid); }
+.forest-one { background: var(--viz-axis); width: 1.5px; }
+.forest-ci { position: absolute; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; }
+.forest-dot { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--viz-surface); }
+.forest-value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.forest-value b { color: var(--text); }
+.forest-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 8px 0; font-size: 12px; color: var(--text-2); }
+.forest-foot > span { display: inline-flex; align-items: center; gap: 6px; }
+.forest-detail { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: var(--surface); font-size: 12.5px; min-height: 36px; color: var(--text-2); }
+.forest-detail.is-on { background: color-mix(in srgb, var(--series-1) 10%, var(--surface)); }
+@media (max-width: 720px) {
+  .forest-head, .forest-row { grid-template-columns: 1fr 104px; }
+  .forest-head > span:first-child, .forest-label { grid-column: 1 / -1; }
+  .forest-head > span:first-child { display: none; }
+  .forest-value .muted { display: none; }
+}
+
+.viz-table { max-height: 340px; overflow: auto; }
+.viz-table .table td, .viz-table .table th { padding: 8px 12px; font-size: 13px; }

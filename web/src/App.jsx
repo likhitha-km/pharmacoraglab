@@ -12,6 +12,7 @@ import InvestigationView from './pages/investigation/InvestigationView.jsx';
 import Compare from './pages/Compare.jsx';
 import ReviewQueue from './pages/ReviewQueue.jsx';
 import Watchlist from './pages/Watchlist.jsx';
+import Reports from './pages/Reports.jsx';
 import LibraryPage from './pages/Library.jsx';
 import Medicine from './pages/Medicine.jsx';
 import DataPage from './pages/Data.jsx';
@@ -52,6 +53,7 @@ export default function App() {
         <Route path="investigations/:id" element={<InvestigationView />} />
         <Route path="review" element={<ReviewQueue />} />
         <Route path="watchlist" element={<Watchlist />} />
+        <Route path="reports" element={<Reports />} />
         <Route path="library" element={<LibraryPage />} />
         <Route path="medicines" element={<Medicine />} />
         <Route path="medicines/:name" element={<Medicine />} />
@@ -62,6 +64,8 @@ export default function App() {
         <Route path="admin/members" element={<Members />} />
         <Route path="admin/roles" element={<Roles />} />
         <Route path="admin/activity" element={<ActivityLog />} />
+        <Route path="activity" element={<ActivityLog />} />
+        <Route path="usage" element={<Usage />} />
         <Route path="admin/settings" element={<OrgSettings />} />
         <Route path="admin/usage" element={<Usage />} />
         <Route path="platform" element={<Platform />} />

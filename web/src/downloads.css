@@ -1,0 +1,31 @@
+/* Download dialogs: format cards, section checklist, options, and the "always included" note. */
+.dl-formats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.dl-format { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--raised);
+  color: var(--text-2); text-align: left; font: inherit; cursor: pointer; }
+.dl-format svg { flex: none; margin-top: 2px; }
+.dl-format span { display: flex; flex-direction: column; gap: 2px; }
+.dl-format b { font-weight: 600; font-size: 14px; color: var(--text); }
+.dl-format small { font-size: 12px; color: var(--text-3); line-height: 1.35; }
+.dl-format:hover { border-color: var(--text); }
+.dl-format.on { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); background: var(--surface); }
+.dl-format.on svg { color: var(--accent); }
+.dl-format:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+.dl-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; }
+@media (max-width: 720px) { .dl-cols { grid-template-columns: 1fr; } }
+.dl-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.dl-links { display: inline-flex; gap: 10px; }
+.dl-links button { border: 0; background: none; padding: 0; color: var(--accent); font: 500 12.5px var(--font); cursor: pointer; }
+.dl-links button:hover { text-decoration: underline; }
+.dl-list { display: flex; flex-direction: column; gap: 2px; max-height: 300px; overflow: auto; padding: 4px; border-radius: 12px; background: var(--surface); }
+.dl-check { display: flex; align-items: flex-start; gap: 9px; padding: 6px 8px; border-radius: 8px; font-size: 13.5px; color: var(--text); cursor: pointer; }
+.dl-check:hover { background: var(--raised); }
+.dl-check input { width: 15px; height: 15px; margin-top: 2px; flex: none; accent-color: var(--accent); }
+.dl-check span { display: flex; flex-direction: column; }
+.dl-check small { font-size: 12px; color: var(--text-3); }
+.dl-check.is-off { color: var(--text-3); cursor: not-allowed; }
+.dl-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--raised); border: 1px solid var(--border); }
+.dl-seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font: 500 13px var(--font); cursor: pointer; white-space: nowrap; }
+.dl-seg button.on { background: var(--on-bg); color: var(--on-fg); }
+.dl-seg button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+.dl-always { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface); font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.dl-always svg { flex: none; margin-top: 1px; color: var(--accent); }

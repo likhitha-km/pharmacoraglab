@@ -15,6 +15,8 @@ import { INDIA_REGULATORY } from '../data/india_regulatory.js';
 import { displayName } from '../data/terminology.js';
 import { breakdown } from '../pipeline/analytics.js';
 
+import { reproducibilityMode } from '../agents/reproducibility.js';
+
 const r = Router();
 
 // ─── Source status (plain language) ─────────────────────────────────────────
@@ -35,6 +37,11 @@ r.get('/sources/status', requireAuth, async (_req, res) => {
     writing: { status: !ai.configured ? 'off' : ai.ok === false ? 'unavailable' : 'available',
       note: !ai.configured ? 'Briefs are built from figures and source passages only.' : ai.ok === false ? 'Written summaries are temporarily unavailable; briefs fall back to figures and passages.' : 'Written summaries and statement checking are on.' },
     meaningSearch: embeddingsReady() ? 'available' : 'starting',
+    reproducibility: { mode: reproducibilityMode(),
+      note: { sandcovery: 'Every reporting ratio is re-calculated by a second, independent implementation in an isolated Sandcovery sandbox.',
+        local: 'Every reporting ratio is re-calculated by a second, independent implementation using Python on this server (add a Sandcovery key to isolate it).',
+        off: 'Independent re-calculation is off.' }[reproducibilityMode()] },
+    writingProvider: ai.configured ? ai.provider : null,
   });
 });
 

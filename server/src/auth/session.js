@@ -55,6 +55,8 @@ export async function attachOrg(ctx, orgId) {
   ctx.orgId = orgId;
   ctx.membership = m;
   ctx.permissions = new Set(m.permissions || []);
+  // Organisation setting: auditors may download when an admin allows it.
+  if (m.role_key === 'auditor' && m.org_settings?.auditorsCanExport) ctx.permissions.add('report.export');
   const teams = await many('SELECT team_id FROM team_members WHERE user_id=$1 AND org_id=$2', [ctx.user.id, orgId]);
   ctx.teamIds = new Set(teams.map((t) => t.team_id));
 }

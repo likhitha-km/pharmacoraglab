@@ -16,6 +16,7 @@ import CasesTab from './CasesTab.jsx';
 import ReviewTab from './ReviewTab.jsx';
 import HistoryTab from './HistoryTab.jsx';
 import FollowUps from './FollowUps.jsx';
+import { BriefDownloadDialog } from '../../components/DownloadDialog.jsx';
 
 const ROLE_LABEL = { owner: 'Owner', investigator: 'Investigator', reviewer: 'Reviewer', collaborator: 'Collaborator', viewer: 'Viewer' };
 
@@ -126,7 +127,6 @@ export default function InvestigationView() {
   const a = d.access;
   // Before the first brief exists, the plan is the whole page; afterwards it is one tab.
   const needsPlan = !d.current_brief_version && !liveRun && d.run_state !== 'running';
-  const exportIt = (format) => run(() => api.download(`/investigations/${id}/export?format=${format}${version ? `&version=${version}` : ''}`), 'Download started');
   const startRun = () => run(async () => { const r = await api.post(`/investigations/${id}/run`); setLiveRun(r.runId); await inv.reload(); });
   const onRunDone = async () => { setLiveRun(null); setVersion(null); await inv.reload(); brief.reload(); evidence.reload(); cases.reload(); };
   const comment = (anc) => { setAnchor(anc); setInspect(null); setTab('review'); };
@@ -163,11 +163,7 @@ export default function InvestigationView() {
             <Button icon={Users} onClick={() => setModal('people')}>{d.members.length}</Button>
             {a.canRun && d.plan_confirmed_at && !['pending_review', 'reviewed', 'archived'].includes(d.status) && !liveRun && <Button icon={Play} busy={busy} onClick={startRun}>Run again</Button>}
             {d.current_brief_version > 0 && a.canExport && (
-              <Dropdown trigger={({ toggle }) => <Button icon={Download} onClick={toggle}>Download</Button>}>
-                <button onClick={() => exportIt('pdf')}><FileText size={15} />Brief (PDF)</button>
-                <button onClick={() => exportIt('docx')}><FileText size={15} />Brief (Word, editable)</button>
-                <button onClick={() => exportIt('json')}><ScrollText size={15} />Complete investigation record</button>
-              </Dropdown>
+              <Button icon={Download} onClick={() => setModal('download')}>Download</Button>
             )}
             <Dropdown trigger={({ toggle }) => <Button icon={MoreHorizontal} onClick={toggle} aria-label="More actions" />}>
               {(a.canEdit || a.canAssign) && <button onClick={() => setModal('details')}><Pencil size={15} />Edit details</button>}
@@ -214,6 +210,7 @@ export default function InvestigationView() {
       {modal === 'people' && <PeopleModal inv={d} onClose={() => setModal(null)} reload={inv.reload} />}
       {modal === 'details' && <DetailsModal inv={d} onClose={() => setModal(null)} reload={inv.reload} />}
       {modal === 'archive' && <Confirm title="Archive this investigation?" confirmLabel="Archive" tone="danger" onClose={() => setModal(null)} onConfirm={async () => { await api.post(`/investigations/${id}/archive`); await inv.reload(); }}>It will be kept with its full history and can be reopened later. Automatic checks will stop.</Confirm>}
+      {modal === 'download' && <BriefDownloadDialog inv={d} version={version} onClose={() => setModal(null)} />}
       {modal === 'reopen' && <Confirm title="Reopen this investigation?" confirmLabel="Reopen" needReason reasonLabel="Why is it being reopened?" onClose={() => setModal(null)} onConfirm={async (reason) => { await api.post(`/investigations/${id}/reopen`, { reason }); await inv.reload(); }}>The reviewed version stays in the history. New work creates new versions.</Confirm>}
     </InspectorCtx.Provider>
   );

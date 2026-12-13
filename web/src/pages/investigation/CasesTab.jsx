@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
-import { AlertTriangle, Info, CheckCircle2, FileText, Boxes, Building2, Files, GitCompareArrows, Globe2, HeartPulse, Hourglass, LineChart, List, Scale, Stethoscope, Timer, Users } from 'lucide-react';
+import { AlertTriangle, Info, CheckCircle2, FileText, Boxes, Building2, Files, GitCompareArrows, Globe2, HeartPulse, Hourglass, LineChart, List, Scale, Stethoscope, Timer, Users, Box } from 'lucide-react';
 import { Alert, Card, Empty, Badge, num } from '../../components/ui.jsx';
 import { useInspector } from './shared.jsx';
 import ChartSlot from '../../components/motion/ChartSlot.jsx';
@@ -138,6 +138,21 @@ export default function CasesTab({ data }) {
         ))}
       </div>
       <p className="tiny muted">Reports are voluntary and unverified, and the number of people taking each medicine is unknown, so these figures describe reporting patterns — not how often reactions happen. Click any figure to see exactly how it was calculated.</p>
+
+      {analysis.reproducibility && analysis.reproducibility.status !== 'nothing_to_check' && (
+        <Card icon={Box} title="Independent re-calculation" actions={<Badge tone={{ verified: 'ok', mismatch: 'danger' }[analysis.reproducibility.status] || ''}>{{ verified: 'Reproduced', mismatch: 'Differences found', not_run: 'Not run' }[analysis.reproducibility.status]}</Badge>}>
+          <p className="small">{analysis.reproducibility.message}</p>
+          {analysis.reproducibility.rows?.length > 0 && (
+            <div className="stack-sm" style={{ marginTop: 8 }}>{analysis.reproducibility.rows.map((r) => (
+              <div key={r.id} className="spread small" style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}>
+                <span><span className="cite m">{r.id}</span> {r.label}</span>
+                <span className="tiny">{r.match ? <><CheckCircle2 size={13} style={{ verticalAlign: '-2px' }} /> {r.independent}</> : <b>{r.note || `Independent: ${r.independent}`}</b>}</span>
+              </div>
+            ))}</div>
+          )}
+          {analysis.reproducibility.where && <p className="tiny muted" style={{ marginTop: 8 }}>Run in: {analysis.reproducibility.where}. A second implementation (Python, standard library only) received only the four counts of each table.</p>}
+        </Card>
+      )}
 
       {label && (
         <Card icon={FileText} title="Is the reaction in the product label?">

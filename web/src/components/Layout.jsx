@@ -3,7 +3,7 @@ import { NavLink, Link, Outlet, useLocation, useNavigate } from 'react-router-do
 import Logo from './Logo.jsx';
 import {
   LayoutDashboard, FolderSearch, PlusCircle, ClipboardCheck, Library, Eye, Database, Settings, Users, ShieldCheck,
-  Bell, Search, Menu, X, Moon, Sun, LogOut, ChevronDown, Building2, Activity, ScrollText, Globe2, UserCog, BookOpen, Pill,
+  Bell, Search, Menu, X, Moon, Sun, LogOut, BarChart3, ChevronDown, Building2, Activity, ScrollText, Globe2, UserCog, BookOpen, Pill,
 } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 import { api } from '../api.js';
@@ -11,19 +11,10 @@ import { Dropdown, Avatar, timeAgo } from './ui.jsx';
 import SceneBackdrop from './motion/SceneBackdrop.jsx';
 import ReadingProgress from './motion/ReadingProgress.jsx';
 import Assistant from './Assistant.jsx';
+import { useTheme } from './ThemeToggle.jsx';
 
 /** Lets a page (e.g. Home chapters) choose the background scene while it is shown. */
 export const SceneContext = React.createContext(() => {});
-
-function useTheme() {
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('prag-theme') || ''; } catch { return ''; } });
-  useEffect(() => {
-    if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme;
-    try { if (theme) localStorage.setItem('prag-theme', theme); else localStorage.removeItem('prag-theme'); } catch { /* ignore */ }
-  }, [theme]);
-  const dark = theme ? theme === 'dark' : window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  return [dark, () => setTheme(dark ? 'light' : 'dark')];
-}
 
 export function Brand() {
   return (
@@ -166,6 +157,7 @@ export default function Layout() {
     { to: '/investigations', icon: FolderSearch, label: 'Investigations' },
     { to: '/review', icon: ClipboardCheck, label: 'Review', count: queue },
     { to: '/watchlist', icon: Eye, label: 'Watchlist' },
+    { to: '/reports', icon: BarChart3, label: 'Reports' },
   ];
   // Fit the top bar to any screen width or zoom: step down until nothing overflows.
   // 0 full · 1 hide name · 2 icon-only "New" · 3 icon-only dropdown labels · 4 menu button · 5 logo without wordmark
@@ -192,7 +184,7 @@ export default function Layout() {
   const p = loc.pathname;
   const scene = /^\/(admin|platform|account|sources|notifications)/.test(p) ? 'shield'
     : /^\/(library|medicines|data)/.test(p) ? 'library'
-      : /^\/(investigations|review|watchlist)/.test(p) ? 'research' : 'molecules';
+      : /^\/(investigations|review|watchlist|reports)/.test(p) ? 'research' : 'molecules';
   const navLink = ({ to, icon: Icon, label, count }) => (
     <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Icon size={16} />{label}{count > 0 && <span className="count">{count}</span>}</NavLink>
   );
@@ -230,6 +222,8 @@ export default function Layout() {
               </>}
               <div className="sep" />
               <button onClick={() => nav('/account')}><UserCog size={15} />Your account and security</button>
+              <button onClick={() => nav(can('audit.view') ? '/admin/activity' : '/activity')}><ScrollText size={15} />{can('audit.view') ? 'Activity log' : 'Your activity'}</button>
+              {!can('usage.view') && <button onClick={() => nav('/usage')}><Activity size={15} />Your usage</button>}
               <button onClick={() => nav('/sources')}><Globe2 size={15} />Source status</button>
               <button onClick={toggleTheme}>{dark ? <Sun size={15} /> : <Moon size={15} />}{dark ? 'Light theme' : 'Dark theme'}</button>
               <button onClick={() => logout().then(() => nav('/login'))}><LogOut size={15} />Sign out</button>

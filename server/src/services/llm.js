@@ -4,7 +4,8 @@ import { config } from '../config.js';
 import { sleep } from '../lib/util.js';
 
 /**
- * Gateway to Nebius AI Studio / Token Factory (OpenAI-compatible).
+ * Gateway to the language model provider (OpenAI-compatible): Nebius Token Factory,
+ * or Google Gemini through its OpenAI-compatible endpoint (see config.js).
  * - two tiers: "fast" (interpretation, checking) and "strong" (weighing, writing)
  * - preference list per tier, filtered to models actually offered
  * - strict JSON output validated with a schema, one bounded repair attempt
@@ -33,7 +34,7 @@ export async function refreshModels(force = false) {
   try {
     const list = await getClient().models.list();
     const ids = [];
-    for await (const m of list) ids.push(m.id);
+    for await (const m of list) ids.push(String(m.id).replace(/^models\//, ''));
     available = new Set(ids);
     lastListAt = Date.now();
     lastStatus = { ok: true, checkedAt: new Date().toISOString(), message: `${ids.length} offered` };
@@ -44,7 +45,7 @@ export async function refreshModels(force = false) {
 }
 
 export function aiStatus() {
-  return { configured: aiConfigured(), ...lastStatus, tiers: { fast: modelsFor('fast'), strong: modelsFor('strong') } };
+  return { configured: aiConfigured(), provider: config.nebius.providerName, ...lastStatus, tiers: { fast: modelsFor('fast'), strong: modelsFor('strong') } };
 }
 
 function modelsFor(tier) {

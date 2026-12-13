@@ -2,9 +2,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { q, one, many } from '../db/index.js';
 import { config } from '../config.js';
-import { parse, badRequest, notFound, conflict, forbidden, sha256, randomToken } from '../lib/util.js';
+import { parse, badRequest, notFound, conflict, forbidden, sha256, randomToken, fileSha256 } from '../lib/util.js';
+import { usageFor, usageWorkbook, usageCsv } from '../reports/usage.js';
 import { requireOrg, requirePerm } from '../auth/session.js';
-import { audit, recentActivity, verifyChain } from '../services/audit.js';
+import { audit, activityFor, verifyChain } from '../services/audit.js';
 import { ALL_PERMISSIONS, PERMISSIONS, has } from '../permissions/index.js';
 
 const r = Router();
@@ -198,36 +199,65 @@ r.delete('/teams/:id/members/:userId', requirePerm('teams.manage'), async (req, 
 });
 
 // ─── Activity log & usage ───────────────────────────────────────────────────
-r.get('/audit', requirePerm('audit.view'), async (req, res) => {
-  const rows = await recentActivity(req.ctx.orgId, { limit: req.query.limit, before: req.query.before, objectType: req.query.type || undefined });
-  const term = String(req.query.q || '').toLowerCase();
-  res.json(term ? rows.filter((r) => `${r.summary} ${r.action} ${r.actor_name} ${r.actor_email}`.toLowerCase().includes(term)) : rows);
+/**
+ * Activity log, by role: `audit.view` sees the whole organisation; everyone else sees their own
+ * activity and activity on what they can open (see activityFor).
+ */
+r.get('/audit', async (req, res) => {
+  const out = await activityFor(req.ctx, { type: req.query.type, q: req.query.q, before: req.query.before, limit: req.query.limit || 100 });
+  res.setHeader('X-Activity-Scope', out.scope);
+  res.json(out.items);
 });
 
 r.get('/audit/verify', requirePerm('audit.view'), async (req, res) => {
   const result = await verifyChain();
+  // The chain spans the platform; report only this organisation's own entry count.
+  const own = await one('SELECT count(*)::int AS n FROM audit_events WHERE org_id=$1', [req.ctx.orgId]);
   await audit(req.ctx, 'audit.integrity_checked', { objectType: 'organisation', objectId: req.ctx.orgId, summary: result.intact ? 'Activity log integrity confirmed' : 'Activity log integrity problem detected' });
-  res.json(result);
+  res.json({ ...result, checked: own.n });
 });
 
-r.get('/audit/export', requirePerm('audit.view'), async (req, res) => {
-  const rows = await recentActivity(req.ctx.orgId, { limit: 500 });
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const csv = ['When,Who,Action,Summary,Item'].concat(rows.map((r) => [new Date(r.created_at).toISOString(), r.actor_email || 'System', r.action, r.summary, `${r.object_type || ''} ${r.object_id || ''}`].map(esc).join(','))).join('\n');
-  await audit(req.ctx, 'audit.exported', { objectType: 'organisation', objectId: req.ctx.orgId, summary: `Activity log exported (${rows.length} entries)` });
+r.get('/audit/export', async (req, res) => {
+  const full = has(req.ctx, 'audit.view');
+  if (!full) {
+    if (!has(req.ctx, 'report.export')) throw forbidden('Your role does not allow downloads.');
+    if ((req.ctx.membership?.org_settings?.exportPolicy || 'permitted') === 'disabled') throw forbidden('Downloads are turned off for this organisation.');
+  }
+  const { scope, items } = await activityFor(req.ctx, { type: req.query.type, q: req.query.q, limit: 10000, max: 10000 });
+  const esc = (v) => { const t = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t; return `"${safe.replace(/"/g, '""')}"`; };
+  const head = ['When', 'Who', 'Email', 'Action', 'Summary', 'Item type', 'Item', ...(full ? ['Address'] : [])];
+  const csv = [head.map(esc).join(',')].concat(items.map((x) => [new Date(x.created_at).toISOString(), x.actor_name || 'Automatic', x.actor_email || '', x.action, x.summary,
+    x.object_type || '', x.object_id || '', ...(full ? [x.ip || ''] : [])].map(esc).join(','))).join('\r\n');
+  const filters = [req.query.type && `type ${req.query.type}`, req.query.q && `search "${String(req.query.q).slice(0, 60)}"`].filter(Boolean).join(', ');
+  await audit(req.ctx, 'audit.exported', { objectType: 'organisation', objectId: req.ctx.orgId,
+    summary: `${scope === 'organisation' ? 'Activity log' : 'Own activity'} exported (${items.length} entries${filters ? `; ${filters}` : ''})`, details: { scope, type: req.query.type || null, q: req.query.q || null, entries: items.length } });
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="activity-log.csv"');
-  res.send(csv);
+  res.setHeader('Content-Disposition', `attachment; filename="${scope === 'organisation' ? 'activity-log' : 'my-activity'}-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.send(`\uFEFF${csv}`);
 });
 
-r.get('/usage', requirePerm('usage.view'), async (req, res) => {
-  const runs = await many(`SELECT date_trunc('month', started_at) AS month, count(*)::int AS runs, COALESCE(sum((usage->>'estimatedUsd')::float),0) AS usd,
-      COALESCE(sum((usage->>'calls')::int),0)::int AS calls FROM runs WHERE org_id=$1 GROUP BY 1 ORDER BY 1 DESC LIMIT 12`, [req.ctx.orgId]);
-  const totals = await one(`SELECT (SELECT count(*)::int FROM investigations WHERE org_id=$1) AS investigations,
-      (SELECT count(*)::int FROM memberships WHERE org_id=$1 AND status='active') AS members,
-      (SELECT count(*)::int FROM case_records WHERE org_id=$1) AS cases,
-      (SELECT count(*)::int FROM documents WHERE org_id=$1 AND archived_at IS NULL) AS documents`, [req.ctx.orgId]);
-  res.json({ months: runs, totals });
+/** Usage, by role: everyone sees their own; `usage.view` sees the organisation in detail. */
+r.get('/usage', async (req, res) => {
+  res.json(await usageFor(req.ctx, { months: req.query.months }));
+});
+
+r.get('/usage/export', async (req, res) => {
+  const full = has(req.ctx, 'usage.view');
+  if (!full) {
+    if (!has(req.ctx, 'report.export')) throw forbidden('Your role does not allow downloads.');
+    if ((req.ctx.membership?.org_settings?.exportPolicy || 'permitted') === 'disabled') throw forbidden('Downloads are turned off for this organisation.');
+  }
+  const u = await usageFor(req.ctx, { months: req.query.months });
+  const xlsx = req.query.format !== 'csv';
+  const buffer = xlsx ? await usageWorkbook(req.ctx, u) : usageCsv(u);
+  const fileName = `${u.scope === 'organisation' ? 'usage' : 'my-usage'}_${u.since}_${u.generatedAt.slice(0, 10)}.${xlsx ? 'xlsx' : 'csv'}`;
+  const hash = fileSha256(buffer);
+  await audit(req.ctx, 'usage.exported', { objectType: 'organisation', objectId: req.ctx.orgId,
+    summary: `${u.scope === 'organisation' ? 'Organisation usage' : 'Own usage'} downloaded as ${xlsx ? 'Excel' : 'CSV'} (${u.months} months)`, details: { scope: u.scope, months: u.months, fileName, sha256: hash } });
+  res.setHeader('Content-Type', xlsx ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+  res.setHeader('X-Content-SHA256', hash);
+  res.send(buffer);
 });
 
 export default r;

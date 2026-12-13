@@ -14,7 +14,7 @@ export default function OrgSettings() {
   if (loading || !f) return <div className="content"><Loading /></div>;
   const save = () => run(async () => {
     await api.patch('/org', { name: f.name, industry: f.industry || null, size: f.size || null, region: f.region || null,
-      settings: { retentionDays: Number(f.retentionDays) || 0, exportPolicy: f.exportPolicy, watchDefaultDays: Number(f.watchDefaultDays) || 7 } });
+      settings: { retentionDays: Number(f.retentionDays) || 0, exportPolicy: f.exportPolicy, auditorsCanExport: !!f.auditorsCanExport, watchDefaultDays: Number(f.watchDefaultDays) || 7 } });
     await reload(); await refresh();
   }, 'Settings saved');
   return (
@@ -35,6 +35,8 @@ export default function OrgSettings() {
               <option value="permitted">Anyone their role allows</option><option value="approved_only">Only after approval</option><option value="disabled">Nobody</option>
             </select>
           </Field>
+          <label className="checkbox" style={{ marginTop: 12 }}><input type="checkbox" checked={!!f.auditorsCanExport} onChange={(e) => setF({ ...f, auditorsCanExport: e.target.checked })} />Auditors may download briefs, records and reports</label>
+          <p className="tiny muted" style={{ marginTop: 6 }}>"Nobody" also turns off report downloads. Every download is recorded with a SHA-256 fingerprint of the file, which matches <code>shasum -a 256</code>.</p>
         </Card>
         <Card icon={Archive} title="Data retention">
           <Field label="Delete archived case datasets and old notifications after (days)" hint="0 keeps everything. Investigations, briefs and the activity log are always kept.">

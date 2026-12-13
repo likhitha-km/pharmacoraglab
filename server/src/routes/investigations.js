@@ -6,13 +6,13 @@ import { q, one, many } from '../db/index.js';
 import { parse, badRequest, notFound, forbidden, conflict, maskPersonalInfo } from '../lib/util.js';
 import { requireOrg, requirePerm } from '../auth/session.js';
 import { invAccess, visibleInvestigationsSql, has, INVESTIGATION_ROLES } from '../permissions/index.js';
-import { audit, recentActivity } from '../services/audit.js';
+import { audit, recentActivity, redactEntry } from '../services/audit.js';
 import { notify, investigationPeople } from '../services/notifications.js';
 import { buildPlan, revisePlan, describePlan } from '../pipeline/plan.js';
 import { startRun, cancelRun, bus, STEPS } from '../pipeline/orchestrator.js';
 import { softenWording } from '../pipeline/verification.js';
 import { newUsage } from '../services/llm.js';
-import { exportInvestigation } from '../reports/export.js';
+import { exportInvestigation, briefOptions } from '../reports/export.js';
 import { runFollowUp } from '../agents/followUp.js';
 
 const r = Router();
@@ -61,7 +61,7 @@ r.get('/', async (req, res) => {
   if (f.from) { params.push(f.from); where.push(`i.updated_at >= $${params.length}::date`); }
   if (f.to) { params.push(f.to); where.push(`i.updated_at < ($${params.length}::date + 1)`); }
   const sort = { updated: 'i.updated_at DESC', created: 'i.created_at DESC', priority: `CASE i.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END, i.updated_at DESC`, due: 'i.due_date ASC NULLS LAST' }[f.sort] || 'i.updated_at DESC';
-  const rows = await many(`SELECT i.id, i.ref, i.title, i.question, i.status, i.run_state, i.priority, i.due_date, i.tags, i.attention, i.watch_enabled, i.created_at, i.updated_at,
+  const rows = await many(`SELECT i.id, i.ref, i.title, i.question, i.status, i.run_state, i.priority, i.due_date, i.tags, i.attention, i.watch_enabled, i.watch_every_days, i.watch_last_at, i.created_at, i.updated_at,
       i.current_brief_version, i.plan->>'summary' AS scope, u.name AS owner_name, i.owner_id, t.name AS team_name,
       (SELECT content->'assessment'->>'label' FROM briefs b WHERE b.investigation_id=i.id ORDER BY version DESC LIMIT 1) AS assessment
     FROM investigations i JOIN users u ON u.id=i.owner_id LEFT JOIN teams t ON t.id=i.team_id
@@ -94,25 +94,38 @@ r.get('/compare', async (req, res) => {
 });
 
 // ─── Create & plan ──────────────────────────────────────────────────────────
-r.post('/', requirePerm('investigation.create'), async (req, res) => {
-  const b = parse(z.object({
-    question: z.string().trim().min(8, 'Please describe the safety question in a sentence.').max(2000),
-    title: z.string().trim().max(160).optional(), objective: z.string().max(1000).optional(),
-    priority: z.enum(['low', 'normal', 'high', 'urgent']).default('normal'), dueDate: z.string().nullable().optional(),
-    teamId: z.string().uuid().nullable().optional(), visibility: z.enum(['members', 'team', 'organisation']).default('members'),
-    templateId: z.string().uuid().nullable().optional(), filters: Filters,
-  }), req.body);
+export const CreateInvestigation = z.object({
+  question: z.string().trim().min(8, 'Please describe the safety question in a sentence.').max(2000),
+  title: z.string().trim().max(160).optional(), objective: z.string().max(1000).optional(),
+  priority: z.enum(['low', 'normal', 'high', 'urgent']).default('normal'), dueDate: z.string().nullable().optional(),
+  teamId: z.string().uuid().nullable().optional(), visibility: z.enum(['members', 'team', 'organisation']).default('members'),
+  templateId: z.string().uuid().nullable().optional(), filters: Filters,
+});
+
+/** Create a draft investigation with a proposed plan. Used by the app and by agents (MCP / A2A). */
+export async function createInvestigation(ctx, b) {
   const masked = maskPersonalInfo(b.question);
-  if (b.teamId && !(await one('SELECT 1 FROM teams WHERE id=$1 AND org_id=$2', [b.teamId, req.ctx.orgId]))) throw badRequest('Unknown team.');
+  if (b.teamId && !(await one('SELECT 1 FROM teams WHERE id=$1 AND org_id=$2', [b.teamId, ctx.orgId]))) throw badRequest('Unknown team.');
   const plan = await buildPlan(masked.text, b.filters, newUsage());
   const title = b.title || (plan.drugs.length ? `${plan.summary.split(',')[0]}` : masked.text.slice(0, 120));
-  const ref = await nextRef(req.ctx.orgId);
+  const ref = await nextRef(ctx.orgId);
   const inv = await one(`INSERT INTO investigations (org_id, ref, title, question, objective, owner_id, team_id, visibility, status, priority, due_date, plan, plan_version, template_id)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'draft',$9,$10,$11,1,$12) RETURNING *`,
-  [req.ctx.orgId, ref, title.charAt(0).toUpperCase() + title.slice(1), masked.text, b.objective || plan.objective || null, req.ctx.user.id, b.teamId || null, b.visibility, b.priority, b.dueDate || null, JSON.stringify(plan), b.templateId || null]);
-  await q(`INSERT INTO investigation_members (investigation_id, user_id, org_id, role, added_by) VALUES ($1,$2,$3,'owner',$2)`, [inv.id, req.ctx.user.id, req.ctx.orgId]);
-  await audit(req.ctx, 'investigation.created', { objectType: 'investigation', objectId: inv.id, summary: `${ref} created: "${inv.title}"`, details: { question: masked.text, personalInfoHidden: masked.found } });
-  res.status(201).json({ id: inv.id, ref, plan, personalInfoHidden: masked.found });
+  [ctx.orgId, ref, title.charAt(0).toUpperCase() + title.slice(1), masked.text, b.objective || plan.objective || null, ctx.user.id, b.teamId || null, b.visibility, b.priority, b.dueDate || null, JSON.stringify(plan), b.templateId || null]);
+  await q(`INSERT INTO investigation_members (investigation_id, user_id, org_id, role, added_by) VALUES ($1,$2,$3,'owner',$2)`, [inv.id, ctx.user.id, ctx.orgId]);
+  const via = ctx.agent ? ` (proposed by agent "${ctx.agent.name}")` : '';
+  await audit(ctx, 'investigation.created', { objectType: 'investigation', objectId: inv.id, summary: `${ref} created: "${inv.title}"${via}`,
+    details: { question: masked.text, personalInfoHidden: masked.found, ...(ctx.agent ? { agentToken: ctx.agent.tokenId, agentName: ctx.agent.name } : {}) } });
+  if (ctx.agent) {
+    await notify(ctx.orgId, [ctx.user.id], { kind: 'assignment', title: `${ref} proposed by ${ctx.agent.name}`,
+      body: 'An agent opened this investigation for you. Check and confirm the plan before anything runs.', link: `/investigations/${inv.id}` });
+  }
+  return { id: inv.id, ref, plan, personalInfoHidden: masked.found };
+}
+
+r.post('/', requirePerm('investigation.create'), async (req, res) => {
+  const b = parse(CreateInvestigation, req.body);
+  res.status(201).json(await createInvestigation(req.ctx, b));
 });
 
 r.get('/:id', async (req, res) => {
@@ -610,7 +623,8 @@ r.delete('/:id/attachments/:aid', async (req, res) => {
 
 r.get('/:id/activity', async (req, res) => {
   const { inv } = await loadInvestigation(req.ctx, req.params.id);
-  res.json(await recentActivity(req.ctx.orgId, { objectType: 'investigation', objectId: inv.id, limit: 200 }));
+  const rows = await recentActivity(req.ctx.orgId, { objectType: 'investigation', objectId: inv.id, limit: 200, withActor: true });
+  res.json(rows.map((row) => redactEntry(req.ctx, row))); // addresses and internal details only for audit.view or their own entries
 });
 
 r.get('/:id/export', async (req, res) => {
@@ -622,7 +636,9 @@ r.get('/:id/export', async (req, res) => {
   if (policy === 'approved_only' && inv.status !== 'reviewed') throw forbidden('Your organisation only allows downloading approved investigations.');
   const format = ['pdf', 'docx', 'json'].includes(req.query.format) ? req.query.format : 'pdf';
   const version = Number(req.query.version) || inv.current_brief_version;
-  const file = await exportInvestigation(req.ctx, inv, version, format);
+  // PDF and Word can leave out optional parts; the complete record is always complete.
+  const opts = format === 'json' ? briefOptions() : briefOptions(req.query.sections, req.query.evidence);
+  const file = await exportInvestigation(req.ctx, inv, version, format, opts);
   res.setHeader('Content-Type', file.contentType);
   res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
   res.send(file.buffer);

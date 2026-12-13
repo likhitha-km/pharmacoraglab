@@ -1,12 +1,13 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Shield, ArrowRight, CheckCircle2, Calculator, ListChecks, Scale, BookOpenText, BellRing, UserCheck, Search, Quote, LogIn, AlertTriangle, ScrollText, BookOpen, Library, Landmark, Database, Bot, Layers, BadgeCheck } from 'lucide-react';
+import { Shield, ArrowRight, CheckCircle2, Calculator, ListChecks, Scale, BookOpenText, BellRing, UserCheck, Search, Quote, LogIn, AlertTriangle, ScrollText, BookOpen, Library, Landmark, Database, Bot, Layers, BadgeCheck, Plug, Network, KeyRound, Box } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 import { Art } from '../components/ui.jsx';
 import RevealHeading from '../components/motion/RevealHeading.jsx';
 import CursorTrail from '../components/CursorTrail.jsx';
 import Logo from '../components/Logo.jsx';
 import AgentTeam from '../components/AgentTeam.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 import '../landing.css';
 
 const SOURCES = [
@@ -32,7 +33,23 @@ const FEATURES = [
   [BookOpenText, 'Full articles, not just abstracts', 'For free-to-read studies, the most relevant paragraph is taken from the full article.'],
   [BellRing, 'Re-checked on a schedule', 'Watch a question and you are told when new reports, studies or regulatory actions change the picture.'],
   [UserCheck, 'People sign off', 'Reviewers comment, request changes and approve. Every action is kept in a log that shows if anything was altered.'],
+  [Box, 'Re-calculated independently', 'A second implementation re-computes every reporting ratio in an isolated sandbox; any difference is shown to the reviewer.'],
 ];
+
+const AGENT_WAYS = [
+  [Plug, 'An MCP server for any agent', 'Claude, IDE assistants and agent frameworks can screen a medicine–reaction pair, search for counter-evidence, read labels and India regulatory actions — with the same tested figures and caveats.'],
+  [Network, 'Discoverable over A2A', 'A public Agent Card describes PharmacoRAG’s skills, so agent directories such as Wellknown can list it and other agents can call it.'],
+  [KeyRound, 'Agents propose, people decide', 'With a scoped agent token an outside agent can read briefs and open a draft investigation. Only a person can confirm the plan, run it and sign it off.'],
+];
+
+const MCP_SNIPPET = `claude mcp add --transport http pharmacorag \\
+  https://YOUR-HOST/mcp
+
+# tools: screen_signal · map_reaction_terms · search_literature
+#        label_warnings · india_regulatory_actions
+#        compute_disproportionality · resolve_medicine
+# with an agent token: list_investigations · get_brief
+#                      propose_investigation`;
 
 /** A wordmark sized from its measured width so it fills the footer exactly, on any screen and once fonts load. */
 function FitWordmark({ text }) {
@@ -76,10 +93,12 @@ export default function Landing() {
         <nav className="landing-links" aria-label="On this page">
           <a href="#how">How it works</a>
           <a href="#team">The team</a>
+          <a href="#agents">For agents</a>
           <a href="#why">Why trust it</a>
           <a href="#sources">Sources</a>
         </nav>
         <div className="landing-actions">
+          <ThemeToggle className="landing-theme" />
           {!user && <Link to="/login" className="btn btn-dark"><LogIn size={15} />Sign in</Link>}
           <Link to={primary.to} className="btn btn-primary" aria-label={primary.label}><span className="label-long">{primary.label}</span><span className="label-short" aria-hidden="true">{user ? 'Open' : 'Get started'}</span></Link>
         </div>
@@ -136,15 +155,35 @@ export default function Landing() {
         <section className="landing-section" id="team">
           <div className="landing-head" data-reveal>
             <span className="landing-kicker">The team</span>
-            <h2>Nine specialist agents behind every brief</h2>
+            <h2>Ten specialist agents behind every brief</h2>
             <p>Each investigation is carried out by a team of agents with one job each, run in order by a coordinator and checked at every step.</p>
           </div>
           <AgentTeam />
         </section>
 
+        <section className="landing-section" id="agents">
+          <div className="landing-head" data-reveal>
+            <span className="landing-kicker">For agents</span>
+            <h2>Plug drug-safety evidence into your own agents</h2>
+            <p>PharmacoRAG is also a toolkit: an MCP server and an A2A agent that other AI agents can use, with people kept in charge of every decision.</p>
+          </div>
+          <div className="landing-agents">
+            <div className="landing-features landing-agent-ways" data-reveal-stagger>
+              {AGENT_WAYS.map(([Icon, t, d]) => (
+                <article key={t} className="landing-feature">
+                  <span className="icon"><Icon size={20} /></span>
+                  <h3>{t}</h3>
+                  <p>{d}</p>
+                </article>
+              ))}
+            </div>
+            <pre className="landing-code" data-reveal aria-label="Connecting PharmacoRAG to Claude Code"><code>{MCP_SNIPPET}</code></pre>
+          </div>
+        </section>
+
         <section className="landing-band" aria-label="On every investigation">
           <div className="landing-band-inner" data-reveal-stagger>
-            <div><span className="band-icon" aria-hidden="true"><Bot size={22} strokeWidth={2} /></span><span className="num">9</span><span>specialist agents in every investigation team, each with one job</span></div>
+            <div><span className="band-icon" aria-hidden="true"><Bot size={22} strokeWidth={2} /></span><span className="num">10</span><span>specialist agents in every investigation team, each with one job</span></div>
             <div><span className="band-icon" aria-hidden="true"><Layers size={22} strokeWidth={2} /></span><span className="num">6</span><span>kinds of evidence, from public sources and your own data</span></div>
             <div><span className="band-icon" aria-hidden="true"><BadgeCheck size={22} strokeWidth={2} /></span><span className="num">100%</span><span>of statements checked against their sources before you see them</span></div>
           </div>

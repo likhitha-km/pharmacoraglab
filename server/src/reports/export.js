@@ -1,12 +1,37 @@
 import PDFDocument from 'pdfkit';
 import { Document, Packer, Paragraph, HeadingLevel, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ExternalHyperlink } from 'docx';
 import { q, one, many } from '../db/index.js';
-import { sha256, hashObject, badRequest } from '../lib/util.js';
+import { fileSha256, hashObject, badRequest } from '../lib/util.js';
 import { audit, recentActivity } from '../services/audit.js';
 
 const STANCE = { supporting: 'Supporting', contradicting: 'Contradicting', inconclusive: 'Inconclusive' };
 const STATUS = { draft: 'Draft', in_progress: 'In progress', pending_review: 'Pending review', changes_requested: 'Changes requested', reviewed: 'Reviewed', archived: 'Archived' };
 const CLAIM_STATUS = { supported: 'checked', endorsed: 'confirmed by reviewer', partly: 'needs confirmation', guidance: '' };
+/**
+ * Optional parts of a brief download. The header, disclaimer, question, assessment,
+ * findings, statement-checking summary and method/fingerprint are always included,
+ * and anything left out is named in the document itself. Evidence is all-or-nothing
+ * across stances, so a download can never keep supporting evidence and drop the
+ * contradicting evidence.
+ */
+export const BRIEF_SECTIONS = {
+  figures: 'Key figures and how they were calculated',
+  quality: 'Data quality notes',
+  coverage: 'Sources searched',
+  evidence: 'Evidence passages',
+  setAside: 'Sources set aside',
+  removed: 'Statements removed by the fact-checker',
+  reviews: 'Review history',
+};
+export function briefOptions(sections, evidence) {
+  const keys = Object.keys(BRIEF_SECTIONS);
+  const chosen = sections == null ? keys : String(sections).split(',').map((x) => x.trim()).filter((x) => keys.includes(x));
+  const detail = ['full', 'list'].includes(evidence) ? evidence : 'full';
+  return { sections: new Set(chosen), evidence: detail, omitted: keys.filter((k) => !chosen.includes(k)).map((k) => BRIEF_SECTIONS[k]) };
+}
+const ALL_SECTIONS = briefOptions();
+const omittedNote = (o) => (o.omitted.length ? `Left out of this download at the requester's choice: ${o.omitted.join('; ')}. The complete investigation record contains everything.` : null);
+
 const fmtDate = (d) => (d ? new Date(d).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '—');
 
 async function collect(ctx, inv, version) {
@@ -32,7 +57,7 @@ function claimLine(c) {
 }
 
 // ─── PDF ────────────────────────────────────────────────────────────────────
-function pdf(inv, d) {
+function pdf(inv, d, o = ALL_SECTIONS) {
   return new Promise((resolve) => {
     const doc = new PDFDocument({ size: 'A4', margin: 50, bufferPages: true, info: { Title: `${inv.ref} — ${inv.title}`, Author: d.org.name, Subject: 'Drug safety investigation brief' } });
     const chunks = [];
@@ -50,6 +75,7 @@ function pdf(inv, d) {
     p(`Prepared ${fmtDate(d.brief.created_at)}${d.approval ? `  ·  Approved by ${d.approval.actor} on ${fmtDate(d.approval.created_at)}` : '  ·  Not yet approved'}`, { color: muted, size: 9 });
     doc.moveDown(0.4);
     p('This brief supports expert review. It is not a regulatory submission and does not establish that the medicine causes the reaction.', { color: muted, size: 8.5, italic: true });
+    if (omittedNote(o)) { doc.moveDown(0.2); p(omittedNote(o), { color: accent, size: 8.5, italic: true }); }
 
     h1('Question and scope');
     p(d.content.question);
@@ -69,32 +95,36 @@ function pdf(inv, d) {
     const v = d.content.verification || {};
     h1('Statement checking');
     p(`${v.supported ?? 0} of ${v.statements ?? 0} factual statements were checked against their cited sources${v.partly ? `; ${v.partly} still need confirmation` : ''}${v.removed ? `; ${v.removed} were removed because the sources did not support them` : ''}.`);
-    if (d.content.removed?.length) d.content.removed.slice(0, 10).forEach((r) => bullet(`Removed: "${r.text}" — ${r.reason}`));
+    if (o.sections.has('removed') && d.content.removed?.length) d.content.removed.slice(0, 10).forEach((r) => bullet(`Removed: "${r.text}" — ${r.reason}`));
 
     const metrics = d.run?.analysis?.metrics || [];
-    if (metrics.length) {
+    if (o.sections.has('figures') && metrics.length) {
       h1('Key figures');
       for (const m of metrics) { p(`[${m.id}] ${m.label}: ${m.display}`, { bold: true, size: 9.5 }); p(`How calculated: ${m.explanation}`, { color: muted, size: 8.5 }); doc.moveDown(0.2); }
     }
     const flags = d.run?.analysis?.quality?.flags || [];
-    if (flags.length) { h1('Data quality notes'); flags.forEach((f) => bullet(f.text)); }
-    h1('Sources searched');
-    (d.run?.coverage || []).forEach((c) => bullet(`${c.source}: ${c.status} — ${c.detail}`));
-    h1('Evidence');
-    for (const e of d.evidence.filter((x) => x.included)) {
-      p(`[${e.ref}] ${STANCE[e.stance] || e.stance} · ${e.study_type || e.source_kind} · ${e.published_at || 'undated'}`, { bold: true, size: 9.5 });
-      p(e.title, { size: 9.5 });
-      p(`"${e.passage.slice(0, 600)}${e.passage.length > 600 ? '…' : ''}"`, { color: muted, size: 8.5 });
-      if (e.url) p(e.url, { color: accent, size: 8, link: e.url, underline: true });
-      doc.moveDown(0.35);
+    if (o.sections.has('quality') && flags.length) { h1('Data quality notes'); flags.forEach((f) => bullet(f.text)); }
+    if (o.sections.has('coverage')) {
+      h1('Sources searched');
+      (d.run?.coverage || []).forEach((c) => bullet(`${c.source}: ${c.status} — ${c.detail}`));
+    }
+    if (o.sections.has('evidence')) {
+      h1(o.evidence === 'list' ? 'Evidence (list)' : 'Evidence');
+      for (const e of d.evidence.filter((x) => x.included)) {
+        p(`[${e.ref}] ${STANCE[e.stance] || e.stance} · ${e.study_type || e.source_kind} · ${e.published_at || 'undated'}`, { bold: true, size: 9.5 });
+        p(e.title, { size: 9.5 });
+        if (o.evidence === 'full') p(`"${e.passage.slice(0, 600)}${e.passage.length > 600 ? '…' : ''}"`, { color: muted, size: 8.5 });
+        if (e.url) p(e.url, { color: accent, size: 8, link: e.url, underline: true });
+        doc.moveDown(0.35);
+      }
     }
     const ex = d.evidence.filter((x) => !x.included);
-    if (ex.length) {
+    if (o.sections.has('setAside') && ex.length) {
       h1('Sources set aside');
       const by = ex.reduce((m, e) => { m[e.exclusion_reason] = (m[e.exclusion_reason] || 0) + 1; return m; }, {});
       Object.entries(by).forEach(([reason, n]) => bullet(`${n} × ${reason}`));
     }
-    if (d.reviews.length) {
+    if (o.sections.has('reviews') && d.reviews.length) {
       h1('Review history');
       d.reviews.filter((r) => !r.claim_id).forEach((r) => bullet(`${fmtDate(r.created_at)} — ${r.actor}: ${r.action.replace(/_/g, ' ')}${r.reason ? ` — "${r.reason}"` : ''}`));
     }
@@ -104,6 +134,7 @@ function pdf(inv, d) {
     const range = doc.bufferedPageRange();
     for (let i = range.start; i < range.start + range.count; i++) {
       doc.switchToPage(i);
+      doc.page.margins.bottom = 0; // writing inside the margin must not add a page
       doc.font('Helvetica').fontSize(7.5).fillColor(muted).text(`${inv.ref} · version ${d.brief.version} · page ${i + 1} of ${range.count}`, 50, doc.page.height - 35, { align: 'center', width: doc.page.width - 100, lineBreak: false });
     }
     doc.end();
@@ -111,7 +142,7 @@ function pdf(inv, d) {
 }
 
 // ─── Word ───────────────────────────────────────────────────────────────────
-async function docx(inv, d) {
+async function docx(inv, d, o = ALL_SECTIONS) {
   const H = (t) => new Paragraph({ text: t, heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 100 } });
   const P = (t, o = {}) => new Paragraph({ children: [new TextRun({ text: t, ...o })], spacing: { after: 80 } });
   const B = (t) => new Paragraph({ text: t, bullet: { level: 0 }, spacing: { after: 60 } });
@@ -122,6 +153,7 @@ async function docx(inv, d) {
     P(`${inv.ref} · Version ${d.brief.version} · Status: ${STATUS[inv.status] || inv.status} · Owner: ${d.owner?.name || '—'}`, { size: 18, color: '5B6675' }),
     P(d.approval ? `Approved by ${d.approval.actor} on ${fmtDate(d.approval.created_at)}` : 'Not yet approved', { size: 18, color: '5B6675' }),
     P('This brief supports expert review. It is not a regulatory submission and does not establish that the medicine causes the reaction.', { italics: true, size: 17, color: '5B6675' }),
+    ...(omittedNote(o) ? [P(omittedNote(o), { italics: true, size: 17, color: '0F5C6E' })] : []),
     H('Question and scope'), P(d.content.question), P(`Scope: ${d.content.scope}`, { color: '5B6675' }),
     H('Assessment'), P(d.content.assessment?.label || '—', { bold: true }), P(d.content.assessment?.rationale || ''),
   ];
@@ -129,8 +161,9 @@ async function docx(inv, d) {
   for (const s of d.content.sections) { if (!s.claims.length) continue; children.push(H(s.title)); s.claims.forEach((c) => children.push(B(claimLine(c)))); }
   const v = d.content.verification || {};
   children.push(H('Statement checking'), P(`${v.supported ?? 0} of ${v.statements ?? 0} factual statements were checked against their cited sources${v.partly ? `; ${v.partly} still need confirmation` : ''}${v.removed ? `; ${v.removed} were removed` : ''}.`));
+  if (o.sections.has('removed') && d.content.removed?.length) d.content.removed.slice(0, 10).forEach((r) => children.push(B(`Removed: "${r.text}" — ${r.reason}`)));
   const metrics = d.run?.analysis?.metrics || [];
-  if (metrics.length) {
+  if (o.sections.has('figures') && metrics.length) {
     children.push(H('Key figures'));
     children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [
       new TableRow({ children: [cell('Ref', true), cell('Figure', true), cell('Value', true), cell('How calculated', true)] }),
@@ -138,18 +171,29 @@ async function docx(inv, d) {
     ] }));
   }
   const flags = d.run?.analysis?.quality?.flags || [];
-  if (flags.length) { children.push(H('Data quality notes')); flags.forEach((f) => children.push(B(f.text))); }
-  children.push(H('Sources searched'));
-  (d.run?.coverage || []).forEach((c) => children.push(B(`${c.source}: ${c.status} — ${c.detail}`)));
-  children.push(H('Evidence'));
-  children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [
-    new TableRow({ children: [cell('Ref', true), cell('Stance', true), cell('Source', true), cell('Passage', true)] }),
-    ...d.evidence.filter((x) => x.included).map((e) => new TableRow({ children: [cell(e.ref), cell(STANCE[e.stance] || e.stance),
-      new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: `${e.title} (${e.study_type || e.source_kind}, ${e.published_at || 'undated'})`, size: 18 })] }),
-        ...(e.url ? [new Paragraph({ children: [new ExternalHyperlink({ link: e.url, children: [new TextRun({ text: 'Open source', style: 'Hyperlink', size: 16 })] })] })] : [])] }),
-      cell(e.passage.slice(0, 500))] })),
-  ] }));
-  if (d.reviews.length) { children.push(H('Review history')); d.reviews.filter((r) => !r.claim_id).forEach((r) => children.push(B(`${fmtDate(r.created_at)} — ${r.actor}: ${r.action.replace(/_/g, ' ')}${r.reason ? ` — "${r.reason}"` : ''}`))); }
+  if (o.sections.has('quality') && flags.length) { children.push(H('Data quality notes')); flags.forEach((f) => children.push(B(f.text))); }
+  if (o.sections.has('coverage')) {
+    children.push(H('Sources searched'));
+    (d.run?.coverage || []).forEach((c) => children.push(B(`${c.source}: ${c.status} — ${c.detail}`)));
+  }
+  if (o.sections.has('evidence')) {
+    const full = o.evidence === 'full';
+    children.push(H(full ? 'Evidence' : 'Evidence (list)'));
+    children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [
+      new TableRow({ children: [cell('Ref', true), cell('Stance', true), cell('Source', true), ...(full ? [cell('Passage', true)] : [])] }),
+      ...d.evidence.filter((x) => x.included).map((e) => new TableRow({ children: [cell(e.ref), cell(STANCE[e.stance] || e.stance),
+        new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: `${e.title} (${e.study_type || e.source_kind}, ${e.published_at || 'undated'})`, size: 18 })] }),
+          ...(e.url ? [new Paragraph({ children: [new ExternalHyperlink({ link: e.url, children: [new TextRun({ text: 'Open source', style: 'Hyperlink', size: 16 })] })] })] : [])] }),
+        ...(full ? [cell(e.passage.slice(0, 500))] : [])] })),
+    ] }));
+  }
+  const ex = d.evidence.filter((x) => !x.included);
+  if (o.sections.has('setAside') && ex.length) {
+    children.push(H('Sources set aside'));
+    const by = ex.reduce((m, e) => { m[e.exclusion_reason] = (m[e.exclusion_reason] || 0) + 1; return m; }, {});
+    Object.entries(by).forEach(([reason, n]) => children.push(B(`${n} × ${reason}`)));
+  }
+  if (o.sections.has('reviews') && d.reviews.length) { children.push(H('Review history')); d.reviews.filter((r) => !r.claim_id).forEach((r) => children.push(B(`${fmtDate(r.created_at)} — ${r.actor}: ${r.action.replace(/_/g, ' ')}${r.reason ? ` — "${r.reason}"` : ''}`))); }
   children.push(H('Method and reproducibility'), P(`Prepared from run ${d.run?.run_number ?? '—'} (data retrieved ${fmtDate(d.run?.finished_at)}). Figures were calculated by fixed, tested methods (version ${d.run?.analysis?.methodVersion || '—'}). Record fingerprint: ${d.run?.fingerprint || '—'}.`));
   const document = new Document({ creator: d.org.name, title: `${inv.ref} — ${inv.title}`, sections: [{ properties: {}, children }] });
   return Packer.toBuffer(document);
@@ -175,15 +219,16 @@ function record(inv, d) {
   return Buffer.from(JSON.stringify(body, null, 2));
 }
 
-export async function exportInvestigation(ctx, inv, version, format) {
+export async function exportInvestigation(ctx, inv, version, format, opts = ALL_SECTIONS) {
   const d = await collect(ctx, inv, version);
   const base = `${inv.ref}-v${version}`;
   let file;
-  if (format === 'pdf') file = { buffer: await pdf(inv, d), contentType: 'application/pdf', fileName: `${base}.pdf` };
-  else if (format === 'docx') file = { buffer: await docx(inv, d), contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', fileName: `${base}.docx` };
+  if (format === 'pdf') file = { buffer: await pdf(inv, d, opts), contentType: 'application/pdf', fileName: `${base}.pdf` };
+  else if (format === 'docx') file = { buffer: await docx(inv, d, opts), contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', fileName: `${base}.docx` };
   else file = { buffer: record(inv, d), contentType: 'application/json', fileName: `${base}-record.json` };
-  const hash = sha256(file.buffer.toString('base64'));
+  const hash = fileSha256(file.buffer);
   await q('INSERT INTO exports (org_id, investigation_id, brief_version, format, file_name, sha256, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7)', [inv.org_id, inv.id, version, format, file.fileName, hash, ctx.user.id]);
-  await audit(ctx, 'report.downloaded', { objectType: 'investigation', objectId: inv.id, summary: `${inv.ref} v${version} downloaded as ${format.toUpperCase()}`, details: { fileName: file.fileName, sha256: hash } });
+  await audit(ctx, 'report.downloaded', { objectType: 'investigation', objectId: inv.id, summary: `${inv.ref} v${version} downloaded as ${format.toUpperCase()}${format !== 'json' && opts.omitted.length ? ` (${opts.omitted.length} optional part${opts.omitted.length === 1 ? '' : 's'} left out)` : ''}`,
+    details: { fileName: file.fileName, sha256: hash, ...(format !== 'json' ? { sections: [...opts.sections], evidence: opts.evidence, omitted: opts.omitted } : {}) } });
   return file;
 }

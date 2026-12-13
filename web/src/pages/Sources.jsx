@@ -1,10 +1,30 @@
 import React from 'react';
-import { SearchCheck, Sparkles } from 'lucide-react';
+import { SearchCheck, Sparkles, Box, Network, PenLine } from 'lucide-react';
 import { useLoad, Card, Loading, Badge, timeAgo } from '../components/ui.jsx';
 import RevealHeading from '../components/motion/RevealHeading.jsx';
 
 const TONE = { available: 'ok', unavailable: 'danger', 'not checked recently': 'warn', 'not yet used': '', off: '', starting: 'warn' };
 const LABEL = { available: 'Working', unavailable: 'Not reachable', 'not checked recently': 'Not checked recently', 'not yet used': 'Not used yet', off: 'Off', starting: 'Starting up' };
+
+/** Other agents and MCP servers from the Wellknown index that could extend a safety team's work. */
+function AgentDirectory() {
+  const { data } = useLoad('/agent-access/directory?q=pharmacovigilance%20drug%20safety');
+  return (
+    <Card icon={Network} title="Agents and tools that could help (Wellknown index)" pad={false}>
+      <p className="small muted" style={{ padding: '12px 18px 4px' }}>PharmacoRAG publishes an Agent Card so other agents can find it, and shows related agents and MCP servers from the live Wellknown index. They are listed for information only and are not used by investigations.</p>
+      {!data ? <div style={{ padding: '10px 18px' }}><Loading lines={2} /></div>
+        : !data.available ? <p className="small muted" style={{ padding: '10px 18px' }}>{data.message}</p>
+          : !data.results.length ? <p className="small muted" style={{ padding: '10px 18px' }}>Nothing listed for this topic yet.</p>
+            : data.results.map((r) => (
+              <div key={r.handle || r.name} className="spread" style={{ padding: '10px 18px', borderTop: '1px solid var(--border)' }}>
+                <div className="small"><b>{r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.name}</a> : r.name}</b>{r.kind ? <span className="tiny muted"> · {r.kind.replace('_', ' ')}</span> : null}
+                  {r.summary && <div className="tiny muted truncate" style={{ maxWidth: 600 }}>{r.summary}</div>}</div>
+                <Badge tone={r.status === 'live' ? 'ok' : ''}>{r.status === 'live' ? 'Live' : r.claimed ? 'Verified' : 'Listed'}</Badge>
+              </div>
+            ))}
+    </Card>
+  );
+}
 
 export default function Sources() {
   const { data, loading } = useLoad('/sources/status');
@@ -24,6 +44,17 @@ export default function Sources() {
           <Card icon={SearchCheck} title="Written summaries and checking">
             <div className="spread"><p className="small">{data.writing.note}</p><Badge tone={TONE[data.writing.status]}>{LABEL[data.writing.status]}</Badge></div>
           </Card>
+          {data.writingProvider && (
+            <Card icon={PenLine} title="Language model">
+              <p className="small">{data.writingProvider} drafts summaries and checks statements. It never calculates figures.</p>
+            </Card>
+          )}
+          {data.reproducibility && (
+            <Card icon={Box} title="Independent re-calculation">
+              <div className="spread"><p className="small">{data.reproducibility.note}</p><Badge tone={data.reproducibility.mode === 'off' ? '' : 'ok'}>{{ sandcovery: 'Isolated sandbox', local: 'On this server', off: 'Off' }[data.reproducibility.mode]}</Badge></div>
+            </Card>
+          )}
+          <AgentDirectory />
           <Card icon={Sparkles} title="Search by meaning">
             <div className="spread"><p className="small">Finds passages that mean the same thing even when the words differ. It runs inside PharmacoRAG, so your text is never sent elsewhere for searching.</p><Badge tone={TONE[data.meaningSearch]}>{LABEL[data.meaningSearch]}</Badge></div>
           </Card>

@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Alert, Badge, Button, Card, Field, useAction, useLoad, timeAgo } from '../components/ui.jsx';
 import RevealHeading from '../components/motion/RevealHeading.jsx';
+import AgentAccess from '../components/AgentAccess.jsx';
 
 const KINDS = [
   ['assignment', 'When I am added to an investigation or made its owner'],
@@ -43,7 +44,7 @@ function deviceName(ua) {
 }
 
 export default function Account() {
-  const { user, refresh } = useAuth();
+  const { user, org, refresh } = useAuth();
   const sessions = useLoad('/auth/sessions');
   const [name, setName] = useState(user.name);
   const [pw, setPw] = useState({ current: '', next: '' });
@@ -89,6 +90,7 @@ export default function Account() {
           )}
         </Card>
         <NotificationPrefs />
+        {org && <AgentAccess />}
         <Card icon={Monitor} title="Where you are signed in" pad={false}>
           {(() => { const others = (sessions.data || []).filter((s) => !s.current).length; return others > 0 && (
             <div className="spread" style={{ padding: '12px 18px', borderBottom: '1px solid var(--border)' }}>

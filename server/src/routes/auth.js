@@ -5,11 +5,11 @@ import QRCode from 'qrcode';
 import { generateSecret, generateURI, verify as verifyTotp } from 'otplib';
 import { q, one, many, tx } from '../db/index.js';
 import { config } from '../config.js';
-import { parse, badRequest, unauthorized, notFound, conflict, encrypt, decrypt, slugify, sha256, randomToken } from '../lib/util.js';
+import { parse, badRequest, unauthorized, forbidden, notFound, conflict, encrypt, decrypt, slugify, sha256, randomToken } from '../lib/util.js';
 import { hashPassword, checkPassword, passwordProblem, createSession, clearSession, requireAuth, attachOrg } from '../auth/session.js';
 import { audit } from '../services/audit.js';
 import { PERMISSIONS } from '../permissions/index.js';
-import { DEMO_PASSWORD, demoAccounts } from '../auth/demo.js';
+import { DEMO_PASSWORD, demoAccounts, isDemoAccount } from '../auth/demo.js';
 
 const r = Router();
 const loginLimiter = rateLimit({ windowMs: 15 * 60e3, limit: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts. Please wait a few minutes and try again.' } });
@@ -69,7 +69,7 @@ r.post('/login', loginLimiter, async (req, res) => {
   const b = parse(z.object({ email, password: z.string().min(1), code: z.string().trim().optional() }), req.body);
   const user = await one('SELECT * FROM users WHERE email=$1', [b.email]);
   const fail = async () => {
-    if (user) await q(`UPDATE users SET failed_logins=failed_logins+1, locked_until = CASE WHEN failed_logins+1 >= 8 THEN now() + interval '15 minutes' ELSE locked_until END WHERE id=$1`, [user.id]);
+    if (user && !isDemoAccount(user.email)) await q(`UPDATE users SET failed_logins=failed_logins+1, locked_until = CASE WHEN failed_logins+1 >= 8 THEN now() + interval '15 minutes' ELSE locked_until END WHERE id=$1`, [user.id]);
     throw unauthorized('Email or password is incorrect.');
   };
   if (!user || user.status !== 'active') return fail();
@@ -117,7 +117,10 @@ r.patch('/profile', requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
+const demoGuard = (req) => { if (isDemoAccount(req.ctx.user?.email)) throw forbidden('This is a shared demo account, so its password and two-step sign-in cannot be changed. Create your own workspace from the sign-up page to try this.'); };
+
 r.post('/password', requireAuth, async (req, res) => {
+  demoGuard(req);
   const b = parse(z.object({ current: z.string(), next: z.string() }), req.body);
   const u = await one('SELECT password_hash FROM users WHERE id=$1', [req.ctx.user.id]);
   if (!(await checkPassword(b.current, u.password_hash))) throw badRequest('Current password is incorrect.');
@@ -130,6 +133,7 @@ r.post('/password', requireAuth, async (req, res) => {
 
 // ─── Two-step sign-in ───────────────────────────────────────────────────────
 r.post('/mfa/setup', requireAuth, async (req, res) => {
+  demoGuard(req);
   const secret = generateSecret();
   await q('UPDATE users SET mfa_secret_enc=$2 WHERE id=$1 AND mfa_enabled=false', [req.ctx.user.id, encrypt(secret)]);
   const uri = generateURI({ issuer: 'PharmacoRAG', label: req.ctx.user.email, secret });
@@ -137,6 +141,7 @@ r.post('/mfa/setup', requireAuth, async (req, res) => {
 });
 
 r.post('/mfa/enable', requireAuth, async (req, res) => {
+  demoGuard(req);
   const b = parse(z.object({ code: z.string().trim().min(6).max(8) }), req.body);
   const u = await one('SELECT mfa_secret_enc FROM users WHERE id=$1', [req.ctx.user.id]);
   if (!u?.mfa_secret_enc) throw badRequest('Start the set-up again.');

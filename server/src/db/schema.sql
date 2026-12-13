@@ -441,3 +441,37 @@ CREATE TABLE IF NOT EXISTS followups (
   finished_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS followups_inv ON followups (investigation_id, created_at DESC);
+
+-- Agent access tokens: let an outside AI agent (through MCP or A2A) read investigations
+-- and propose new ones on behalf of one person. Agents can never confirm plans, run,
+-- edit, review or approve: those stay with people in the app.
+CREATE TABLE IF NOT EXISTS agent_tokens (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  prefix text NOT NULL,
+  token_hash text UNIQUE NOT NULL,
+  scopes jsonb NOT NULL DEFAULT '["read"]'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz,
+  last_used_at timestamptz,
+  revoked_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS agent_tokens_user ON agent_tokens (user_id, org_id);
+
+-- Customisable reports: a saved choice of widgets and filters. The data is always computed
+-- for the person opening the report, within their own permissions.
+CREATE TABLE IF NOT EXISTS report_definitions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
+  owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  description text,
+  widgets jsonb NOT NULL DEFAULT '[]'::jsonb,
+  filters jsonb NOT NULL DEFAULT '{}'::jsonb,
+  shared boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS report_definitions_org ON report_definitions (org_id, updated_at DESC);

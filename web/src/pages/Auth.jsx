@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 import { Quote, Scale, History, ShieldCheck, UserCheck, AlertTriangle, ScrollText, BookOpen, Library, Landmark, Database, FileText, BadgeCheck, Sparkles, LogIn, Mail, Lock, KeyRound, Eye, EyeOff, ArrowRight, HelpCircle, Building2, UserRound, Search, Stethoscope, ClipboardCheck, Check } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 import { api } from '../api.js';
@@ -73,6 +74,7 @@ function Shell({ children, wide, beside }) {
     <div className="au-wrap">
       <Side />
       <main className="au-main">
+        <ThemeToggle className="au-theme" />
         <div className="au-mobile-brand"><Brand /></div>
         <div className={`au-center${beside ? ' has-beside' : ''}`}>
           {beside}
@@ -245,6 +247,7 @@ export function NoOrganisation() {
   const { logout } = useAuth();
   return (
     <div className="auth-form" style={{ minHeight: '100vh' }}>
+      <ThemeToggle className="au-theme" />
       <div className="card card-pad stack" style={{ maxWidth: 460 }}>
         <h1>No active workspace</h1>
         <p className="muted">Your account is not currently a member of an active organisation. Ask your administrator for an invitation, or create a new workspace.</p>

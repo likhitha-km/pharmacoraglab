@@ -7,6 +7,10 @@
 import { many } from '../db/index.js';
 import { checkPassword } from './session.js';
 
+/** Hosted demo: accounts are seeded at startup, restored regularly, and cannot be locked by visitors. */
+export const DEMO_MODE = process.env.DEMO_MODE === 'on';
+export const isDemoAccount = (email) => DEMO_MODE && DEMO_PEOPLE_EMAILS().has(String(email || '').toLowerCase());
+const DEMO_PEOPLE_EMAILS = () => new Set(DEMO_PEOPLE.map((p) => p[1]));
 export const DEMO_PASSWORD = process.env.SEED_PASSWORD || 'Demo-Safety-2026';
 export const DEMO_PEOPLE = [
   ['Asha Rao', 'admin@example.com', 'org_admin', 'Organisation admin'],

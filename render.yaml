@@ -1,0 +1,41 @@
+# One-click demo deployment on Render (https://render.com/docs/blueprint-spec).
+# Single Docker service: the server builds and serves the web app, MCP (/mcp) and A2A (/a2a).
+# The built-in database lives on the persistent disk. Add NEBIUS_API_KEY or GEMINI_API_KEY,
+# and optionally SANDCOVERY_API_KEY, in the Render dashboard after the first deploy.
+services:
+  - type: web
+    name: pharmacorag
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: data
+      mountPath: /app/server/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Seeds the demo workspace at startup, keeps the shared demo accounts usable, and fills the review
+      # queue and watchlist with examples (running new investigations on live sources if it is empty). Off for real use.
+      - key: DEMO_MODE
+        value: "on"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
+      - key: PSEUDONYM_KEY
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: NEBIUS_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SANDCOVERY_API_KEY
+        sync: false
+      - key: WELLKNOWN_VERIFY_TOKEN
+        sync: false

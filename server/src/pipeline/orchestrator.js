@@ -5,6 +5,7 @@ import { gatherEvidence, regulatoryActionsFor, highlights, searchTerms } from '.
 import { TEAM } from '../agents/team.js';
 import { counterEvidenceAgent } from '../agents/counterEvidence.js';
 import { fullTextReaderAgent } from '../agents/fullTextReader.js';
+import { reproduceFigures } from '../agents/reproducibility.js';
 import { analyse } from './analytics.js';
 import { weighEvidence, writeBrief } from './synthesis.js';
 import { verifyBrief, ensureBalance, attention } from './verification.js';
@@ -20,6 +21,7 @@ export const STEPS = [
   ['counter', 'Looking for evidence against the association'],
   ['reading', 'Reading the full text of open-access studies'],
   ['analysis', 'Analysing reporting patterns'],
+  ['reproduce', 'Re-calculating the figures independently'],
   ['weighing', 'Weighing supporting and contradicting evidence'],
   ['writing', 'Writing the investigation brief'],
   ['checking', 'Checking every statement against its source'],
@@ -134,6 +136,19 @@ async function execute(ctx, inv, run, kind) {
     const cohortStore = { ...cohort, fda: cohort.fda ? { ...cohort.fda, trendPair: undefined, trendDrug: undefined } : null };
     await q('UPDATE runs SET cohort=$2, analysis=$3 WHERE id=$1', [run.id, JSON.stringify(cohortStore), JSON.stringify(analysis)]);
     await finish('analysis', `${analysis.metrics.length} figures calculated; ${analysis.quality.flags.length} data-quality notes`);
+
+    if (kind === 'full') {
+      // Reproducibility auditor: a second, independent implementation re-calculates every ratio.
+      current = 'reproduce';
+      await begin('reproduce', 'Preparing the independent check');
+      const rep = await reproduceFigures(analysis.metrics, { onAction: act('reproduce') });
+      agentRecord.reproduce = { status: rep.status, where: rep.where || null, isolated: rep.isolated ?? null, python: rep.python || null, rows: rep.rows, message: rep.message, actions: rep.actions };
+      analysis.reproducibility = { status: rep.status, where: rep.where || null, isolated: rep.isolated ?? null, rows: rep.rows, message: rep.message };
+      if (rep.status === 'mismatch') analysis.quality.flags.unshift({ level: 'caution', text: rep.message });
+      if (rep.status !== 'nothing_to_check') coverage.push({ source: 'Independent re-calculation of ratios', status: rep.status === 'not_run' ? 'not selected' : 'searched', detail: rep.message });
+      await q('UPDATE runs SET agents=$2, analysis=$3 WHERE id=$1', [run.id, JSON.stringify(agentRecord), JSON.stringify(analysis)]);
+      await finish('reproduce', rep.message, rep.status === 'verified' || rep.status === 'nothing_to_check' ? 'done' : rep.status === 'not_run' ? 'skipped' : 'partial');
+    }
 
     // Store evidence with stable references.
     let e = 0; let x = 0;

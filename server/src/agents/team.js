@@ -9,6 +9,7 @@ export const TEAM = {
   counter: { name: 'Counter-evidence agent', job: 'Plans extra searches for evidence against or limiting the association.' },
   reading: { name: 'Full-text reader', job: 'Reads the full text of open-access studies, not just the abstract.' },
   analysis: { name: 'Statistician', job: 'Calculates reporting figures with fixed, tested methods.' },
+  reproduce: { name: 'Reproducibility auditor', job: 'Re-calculates every ratio with a second, independent implementation in an isolated sandbox.' },
   weighing: { name: 'Evidence assessor', job: 'Judges whether each source supports, contradicts or is inconclusive.' },
   writing: { name: 'Writer', job: 'Drafts the brief from the figures and source passages.' },
   checking: { name: 'Fact-checker', job: 'Checks every statement and figure against its cited source.' },

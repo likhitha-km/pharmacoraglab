@@ -137,3 +137,19 @@ html.motion-ready .landing-hero h1:not(.is-in) .accent-underline { transform: sc
 /* The smallest phones: the top bar's main button uses its short label. */
 .label-short { display: none; }
 @media (max-width: 360px) { .landing-actions .label-long { display: none; } .landing-actions .label-short { display: inline; } }
+
+/* A seventh feature spans the row instead of leaving a gap. */
+.landing-features > .landing-feature:nth-child(3n + 1):last-child { grid-column: 1 / -1; }
+
+/* For agents: three ways to connect, plus the connection snippet. */
+.landing-agents { display: grid; gap: 16px; }
+.landing-code {
+  margin: 0; padding: 26px 30px; border-radius: var(--radius-lg); overflow-x: auto;
+  background: var(--solid); color: var(--solid-fg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px; line-height: 1.65;
+}
+
+/* Theme switch in the welcome-page header */
+.landing-actions .landing-theme { flex: none; }
+.landing-actions .landing-theme { padding: 0; width: 40px; }
+.landing-actions .landing-theme svg { display: inline-block; }

@@ -206,7 +206,7 @@ export default function Dashboard() {
 
       <section className="chapter" id="ch-team" aria-label="04 The team">
         <div className="content chapter-band">
-          <ChapterHead num="04" kicker="The team" title="Nine specialist agents behind every brief" lede="Each investigation is carried out by a team of agents with one job each, run in order by a coordinator and checked at every step." />
+          <ChapterHead num="04" kicker="The team" title="Ten specialist agents behind every brief" lede="Each investigation is carried out by a team of agents with one job each, run in order by a coordinator and checked at every step." />
           <AgentTeam />
         </div>
       </section>
