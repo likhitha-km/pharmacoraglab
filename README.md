@@ -101,7 +101,7 @@ flowchart LR
 | **Your data** | Upload CSV or Excel case exports, with automatic column matching, validation, duplicate and missing-field reports and versioning. Personal details are hidden automatically, case numbers are replaced by private codes and descriptions are encrypted. Upload PDFs or text documents to your private library. |
 | **Works with other agents** | MCP server, A2A agent and Agent Card. Agents can screen signals, look for counter-evidence, read labels and India regulatory actions, read briefs and propose investigations. People confirm and sign off. |
 
-## Running it (judges: about 3 minutes)
+## Running it 
 
 Requirements: **Node.js 20 or newer**. Python 3 is optional and is used by the reproducibility auditor when there is no Sandcovery key. Nothing else is needed for a trial: the server includes its own database.
 
