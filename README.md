@@ -14,14 +14,6 @@ It is not a case-processing system, and it does not make clinical or regulatory 
 - **Today this work is manual.** It takes days of searching across disconnected sources, by hand, for every question. Generic AI chat makes up figures and citations, and a regulator cannot accept that.
 - **What PharmacoRAG changes.** A defensible first brief arrives in minutes instead of days. Every figure is calculated by tested code and then **re-calculated independently**. Every sentence is checked against its source. Evidence *against* the association is searched for on purpose. A person decides.
 
-## How it maps to Agent Stack 48
-
-| Pillar | In PharmacoRAG |
-|---|---|
-| **01 Reason: plan the work** | Interprets the question (Indian brand names, misspellings, plain-language reactions) and maps it to the reaction terms actually used in reports, with report counts. A person sees and confirms the plan **before anything runs**. |
-| **02 Connect: use tools and systems** | openFDA (FAERS and labels), PubMed and Europe PMC, PubMed Central full text, NLM RxNorm, curated CDSCO/PvPI/WHO actions, your own case data, **Sandcovery** sandboxes and the **Wellknown** index. Exposed in turn as an **MCP server** and an **A2A agent**. |
-| **03 Act: move the task forward** | A team of **ten specialist agents** run by a coordinator: case analyst, literature & label scout, counter-evidence agent, full-text reader, statistician, **reproducibility auditor**, evidence assessor, writer, fact-checker and safety reviewer. A follow-up agent answers questions afterwards. |
-| **04 Prove: return a real outcome** | A signed-off brief (PDF or Word), the complete investigation record, a tamper-evident activity log, run fingerprints and an independent re-calculation of every ratio. |
 
 ## What's new for Agent Stack 48
 
