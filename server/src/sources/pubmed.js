@@ -50,7 +50,15 @@ export function parseArticles(xml) {
       .map((m) => { const label = (m[1].match(/Label="([^"]+)"/) || [])[1]; const t = decode(m[2]); return label ? `${label.charAt(0) + label.slice(1).toLowerCase()}: ${t}` : t; }).join(' ');
     const types = [...block.matchAll(/<PublicationType[^>]*>([\s\S]*?)<\/PublicationType>/g)].map((m) => decode(m[1]));
     const year = pick(/<PubDate>[\s\S]*?<Year>(\d{4})<\/Year>/) || pick(/<MedlineDate>(\d{4})/) || pick(/<ArticleDate[^>]*>[\s\S]*?<Year>(\d{4})/);
-    const authors = [...block.matchAll(/<Author[^>]*>[\s\S]*?<LastName>([\s\S]*?)<\/LastName>[\s\S]*?(?:<Initials>([\s\S]*?)<\/Initials>)?[\s\S]*?<\/Author>/g)].slice(0, 3).map((m) => `${decode(m[1])} ${decode(m[2] || '')}`.trim());
+    // One linear pass per <Author> element (not <AuthorList>), stopping after three. A single
+    // regex with nested lazy groups backtracked catastrophically on large records and froze the server.
+    const authors = [];
+    for (const m of block.matchAll(/<Author\b[^>]*>([\s\S]*?)<\/Author>/g)) {
+      const last = (m[1].match(/<LastName>([^<]*)<\/LastName>/) || [])[1];
+      if (!last) continue;
+      authors.push(`${decode(last)} ${decode((m[1].match(/<Initials>([^<]*)<\/Initials>/) || [])[1] || '')}`.trim());
+      if (authors.length === 3) break;
+    }
     out.push({
       id: pmid, pmid, source: 'MED',
       doi: decode(pick(/<ArticleId IdType="doi">([\s\S]*?)<\/ArticleId>/) || '') || null,

@@ -143,7 +143,7 @@ One-click demo hosting: `render.yaml` deploys the Docker image to Render with a 
 ### Tests
 
 ```bash
-cd server && npm test         # 89 tests: statistics, statement checking, permissions, privacy, organisation isolation,
+cd server && npm test         # 90 tests: statistics, statement checking, permissions, privacy, organisation isolation,
                               # audit tamper detection, MCP and A2A, agent token scoping, independent re-calculation,
                               # report and brief downloads (PDF/Excel/JSON contents, fingerprints, policy), demo mode,
                               # role-based activity log and usage, demo examples
