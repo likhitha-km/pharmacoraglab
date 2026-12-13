@@ -2,6 +2,8 @@
 
 **Drug safety answers you can defend.**
 
+**Live demo:** https://pharmacorag.onrender.com — click a role on the sign-in page (organisation admin, safety lead, investigator, medical reviewer, auditor or viewer). It runs on a free plan, so the first visit after a quiet spell can take about a minute to wake up.
+
 PharmacoRAG is an investigation workspace for pharmacovigilance teams. A safety professional asks a question in plain words, for example *"Is there evidence of severe skin reactions with Tegretol in Indian patients, and what supports or contradicts it?"*. PharmacoRAG gathers reported cases, published studies, product labels and Indian regulatory actions. It weighs what supports the concern against what contradicts it, and drafts a brief in which **every statement links to the exact passage or calculation behind it**. People stay in charge: they confirm the plan, review the findings and sign them off.
 
 It is not a case-processing system, and it does not make clinical or regulatory decisions.
